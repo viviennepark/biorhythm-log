@@ -25,6 +25,7 @@
       <div class="grow">
         <p id="today" class="eyebrow"></p>
         <h1 id="hello">Good day</h1>
+        <button id="direction" class="direction empty" type="button"></button>
       </div>
       <button id="gear" class="icon" aria-label="Settings">⚙︎</button>
     </header>
@@ -69,6 +70,13 @@
       <button id="back2" class="icon" aria-label="Back">‹</button>
       <h1 class="grow">Settings</h1>
     </header>
+    <div class="card">
+      <h2>Your Direction</h2>
+      <p class="note tight">One sentence for the season ahead. It sits under your greeting every time you open the app. A B+ draft is fine: you can rewrite it anytime.</p>
+      <textarea id="dirText" aria-label="Direction sentence" placeholder="e.g. I grow into a doctor with a strong body and a steady mind, and share what I learn."></textarea>
+      <button id="saveDir" class="ghost" type="button">Save direction</button>
+      <p id="dirMsg" class="msg"></p>
+    </div>
     <div class="card">
       <label class="field"><span>Google Sheet web app URL</span>
         <input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>

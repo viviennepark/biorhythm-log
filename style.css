@@ -169,3 +169,6 @@ body,.scale button,select,.lab small,.eyebrow{font-variant-numeric:lining-nums t
 .hrow b{display:block;font:600 17px/1.2 var(--serif)}
 .hrow span{display:block;font-size:13px;color:var(--soft);margin-top:2px}
 .hrow em{display:block;font:italic 500 15px/1.35 var(--serif);color:var(--ink);margin-top:4px}
+.direction{display:block;margin:12px 0 0;padding:0;border:0;background:none;text-align:left;font:italic 500 18px/1.4 var(--serif);color:var(--ink);max-width:34em}
+.direction.empty{font-size:15px;color:var(--soft)}
+.chips.emo button{font:italic 500 16px/1 var(--serif)}

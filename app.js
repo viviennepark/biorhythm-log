@@ -1,9 +1,16 @@
 {
 // ---------- 기본 목록 (설정 탭에서 추가한 항목은 시트에 저장돼 모든 기기에 보임) ----------
 const RATINGS = ['기분', '불안·긴장', '슬픔·우울', '짜증·예민', '활력', '집중력', '신체 컨디션'];
-const RATING_EN = ['Mood', 'Anxiety', 'Sadness', 'Irritability', 'Energy', 'Focus', 'Body'];
+const RATING_EN = ['Mood', 'Anxiety', 'Sadness', 'Irritability', 'Energy', 'Focus', 'Physical condition'];
 const PLACES = ['공릉동 집', '이촌동 집', '학교', '윈터스쿨', '이동 중', '기타'];
 const MEALS = ['샐러드', '계란', '고기', '해산물', '한식', '이탈리안', '양식', '싸 온 도시락', '단백질 요거트', '오트·통곡물 빵', '과일', '빵·과자·단 것', '외식·배달', '걸렀음'];
+// Apple 건강 '마음 상태'처럼: 기분 점수에 맞는 감정 단어를 먼저 보여주고, 여러 개 고르기
+const EMO = {
+  high: ['Joyful', 'Grateful', 'Excited', 'Passionate', 'Hopeful', 'Confident', 'Proud', 'Motivated', 'Calm', 'Peaceful', 'Content', 'Relieved', 'Satisfied', 'Amused'],
+  mid: ['Content', 'Calm', 'Hopeful', 'Bored', 'Indifferent', 'Tired', 'Restless', 'Distracted', 'Pensive'],
+  low: ['Overwhelmed', 'Frustrated', 'Irritated', 'Anxious', 'Worried', 'Stressed', 'Disappointed', 'Discouraged', 'Sad', 'Lonely', 'Drained', 'Guilty', 'Ashamed', 'Jealous', 'Hopeless', 'Angry'],
+};
+const EMO_FIELD = ['emo', '감정', 'Name the feeling', { ends: null }];
 const TAGS = ['시험', '수행·발표', '여행', '이동', '아픔', '잠 부족', '늦잠', '가족 시간', '친구', '윈터스쿨', '특별한 일'];
 const EXERCISES = ['필라테스', '헬스(근력)', '홈트', '러닝', '걷기·산책', '스트레칭', '요가', '수영', '자전거'];
 
@@ -20,7 +27,7 @@ const SECTIONS = [
 // 각 화면의 항목: [종류, id, 이름, 옵션]
 function spec(sec) {
   const mood = [['card', 'How you feel', [
-    ...RATINGS.map((r, i) => ['scale', r, RATING_EN[i], { min: 1, max: 7, req: true, ends: r === '기분' ? ['bad', 'great'] : r.match(/불안|슬픔|짜증/) ? ['none', 'severe'] : ['low', 'high'] }]),
+    ...RATINGS.flatMap((r, i) => { const f = ['scale', r, RATING_EN[i], { min: 1, max: 7, req: true, ends: r === '기분' ? ['bad', 'great'] : r.match(/불안|슬픔|짜증/) ? ['none', 'severe'] : ['low', 'high'] }]; return r === '기분' ? [f, EMO_FIELD] : [f]; }),
     ['chips', '장소', 'Where', { opts: PLACES, remember: true }],
   ]]];
   const memo = [['card', 'Note', [['text', '메모', '', { area: true, ph: 'Optional · one line is enough' }]]]];
@@ -43,6 +50,7 @@ function spec(sec) {
   if (sec === '오후') return [...mood, ...memo];
   if (sec === '밤') return [...mood,
     ['card', 'Dinner', [['chips', 'meal', 'What you ate', { opts: MEALS, multi: true, kind: 'meal' }], ['time', 'mealTime', 'Dinner time', {}]]],
+    ['card', 'Gratitude', [['text', '감사', '', { ph: 'One thing you\'re grateful for today · optional' }]]],
     ...memo];
   return [ // 하루 전체
     ['card', 'Day Tags', [['chips', '태그', 'What shaped today?', { opts: TAGS, multi: true, kind: 'tag' }]]],
@@ -130,6 +138,9 @@ function renderHome() {
   $('queueNote').hidden = !q.length && !!LS.get('url', '');
   $('queueNote').textContent = !LS.get('url', '') ? 'Connect your Google Sheet in Settings. Until then, entries stay on this device.'
     : `${q.length} waiting to sync · sends automatically when you're online`;
+  const dir = LS.get('direction', '');
+  $('direction').textContent = dir ? `“${dir}”` : '✦ Add your direction sentence';
+  $('direction').classList.toggle('empty', !dir);
   renderToday();
   show('home');
 }
@@ -167,8 +178,23 @@ function renderField(f) {
   const v = cur.vals[id];
   if (type === 'scale') {
     const box = el('div', { class: 'scale', role: 'group', 'aria-label': label });
-    for (let n = o.min; n <= o.max; n++) box.append(el('button', { type: 'button', class: v === n ? 'on' : '', 'aria-pressed': String(v === n), text: n, on: { click: () => { setVal(id, v === n ? undefined : n); row.replaceWith(renderField(f)); } } }));
+    for (let n = o.min; n <= o.max; n++) box.append(el('button', { type: 'button', class: v === n ? 'on' : '', 'aria-pressed': String(v === n), text: n, on: { click: () => { setVal(id, v === n ? undefined : n); row.replaceWith(renderField(f)); if (id === '기분') { const er = document.querySelector('.row[data-id="감정"]'); if (er) er.replaceWith(renderField(EMO_FIELD)); } } } }));
     row.append(box);
+  } else if (type === 'emo') {
+    const m = cur.vals['기분'];
+    const set = m == null ? null : m <= 3 ? EMO.low : m === 4 ? EMO.mid : EMO.high;
+    const sel = new Set(v || []);
+    lab.append(el('small', { text: 'optional · pick any' }));
+    if (!set) row.append(el('p', { class: 'note tight', text: 'Tap your mood first, then pick the words that fit.' }));
+    else {
+      const all = !!cur.vals._emoAll;
+      const opts = all ? [...new Set([...set, ...EMO.high, ...EMO.mid, ...EMO.low])] : [...new Set([...set, ...sel])];
+      const box = el('div', { class: 'chips emo' }, opts.map(p => el('button', { type: 'button', class: sel.has(p) ? 'on' : '', 'aria-pressed': String(sel.has(p)), text: p, on: { click: () => {
+        sel.has(p) ? sel.delete(p) : sel.add(p); setVal(id, [...sel]); row.replaceWith(renderField(f));
+      } } })));
+      box.append(el('button', { type: 'button', class: 'add', text: all ? 'Fewer' : 'More feelings', on: { click: () => { cur.vals._emoAll = !all; row.replaceWith(renderField(f)); } } }));
+      row.append(box);
+    }
   } else if (type === 'chips') {
     const opts = [...o.opts, ...(o.kind ? extraOpts[o.kind] || [] : [])];
     const sel = o.multi ? new Set(v || []) : v;
@@ -245,6 +271,8 @@ function buildRecords() {
   }
   const row = { ...base, 회차: sec, '기록 시각': hm(now), 장소: vals['장소'] || '' };
   RATINGS.forEach(r => row[r] = vals[r] ?? '');
+  row['감정'] = (vals['감정'] || []).join(', ');
+  if (sec === '밤') row['감사'] = vals['감사'] || '';
   row['메모'] = vals['메모'] || '';
   if (sec === '점심') { row['약 복용'] = vals['약 복용'] || ''; row['복용 시각'] = vals['약 복용'] === '예' ? vals['복용 시각'] || '' : ''; }
   recs.push({ tab: '앱_기록', id: idOf(date, sec), row: { ...row, ...stamp } });
@@ -318,6 +346,8 @@ async function pull() {
     if (!j.ok) return j;
     serverIds = new Set(j.ids); LS.set('serverIds', j.ids);
     const ex = { meal: [], exercise: [], tag: [] };
+    const dirRow = (j.options || []).filter(o => o.kind === 'direction').pop();
+    if (dirRow && !LS.get('queue', []).some(r => r.id === 'direction')) LS.set('direction', String(dirRow.name || ''));
     for (const o of j.options || []) if (ex[o.kind] && o.name) ex[o.kind].push(String(o.name));
     for (const k of Object.keys(ex)) extraOpts[k] = [...new Set([...(extraOpts[k] || []), ...ex[k]])];
     LS.set('extraOpts', extraOpts);
@@ -332,7 +362,14 @@ let tt;
 function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 2200); }
 
 // ---------- 설정 ----------
-$('gear').addEventListener('click', () => { $('url').value = LS.get('url', ''); $('secret').value = LS.get('secret', ''); $('setMsg').textContent = ''; showLink(); show('settings'); });
+$('direction').addEventListener('click', () => $('gear').click());
+$('saveDir').addEventListener('click', () => {
+  const t = $('dirText').value.trim();
+  LS.set('direction', t);
+  enqueue([{ tab: '앱_설정', id: 'direction', row: { 종류: 'direction', 이름: t } }]);
+  $('dirMsg').className = 'msg ok'; $('dirMsg').textContent = t ? 'Saved ✓ It\'s on your home screen now.' : 'Cleared.';
+});
+$('gear').addEventListener('click', () => { $('dirText').value = LS.get('direction', ''); $('dirMsg').textContent = ''; $('url').value = LS.get('url', ''); $('secret').value = LS.get('secret', ''); $('setMsg').textContent = ''; showLink(); show('settings'); });
 // 다른 기기 연결 링크: 주소와 비밀번호를 링크 안에 담아, 열기만 하면 자동 연결
 function connectLink() {
   const raw = JSON.stringify({ u: LS.get('url', ''), s: LS.get('secret', '') });
