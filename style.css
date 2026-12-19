@@ -109,7 +109,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .msg.ok{color:var(--pick2)}
 .note{color:var(--soft);font-size:14px;margin:16px 4px}
 .note.tight{margin:0 0 12px}
-.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);
+.toast{letter-spacing:.04em;position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);
   padding:13px 22px;border-radius:999px;font:600 18px/1 var(--serif);color:var(--ink);background:var(--glass2)}
 :focus-visible{outline:2px solid var(--pick2);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -247,7 +247,7 @@ h1{font:500 clamp(46px,12vw,62px)/1 var(--script);letter-spacing:-.01em}
 .sec:nth-child(5) b::after{content:"⋆｡✩"}
 .sec.done b::after{color:rgba(255,255,255,.85)}
 .weekBtn small{white-space:nowrap}
-.note.tight::before{content:"⋆ ";color:var(--faint)}
+
 .moon-dark{fill:rgba(120,140,180,.28)}
 .moon-rim{fill:none;stroke:rgba(255,255,255,.7);stroke-width:.6}
 .orb.moon .orb-halo{fill:rgba(255,248,225,.35)}

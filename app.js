@@ -135,14 +135,14 @@ function renderHome() {
     return el('button', {
       class: `sec${isDone ? ' done' : ''}${s.wide ? ' wide' : ''}`,
       on: { click: () => openForm(s.key) },
-    }, [el('b', { text: s.label }), el('small', { text: (isDone ? 'Logged ✩ · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
+    }, [el('b', { text: s.label }), el('small', { text: (isDone ? 'Logged · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
   }));
   const q = LS.get('queue', []);
   $('queueNote').hidden = !q.length && !!LS.get('url', '');
   $('queueNote').textContent = !LS.get('url', '') ? 'Connect your Google Sheet in Settings. Until then, entries stay on this device.'
     : `${q.length} waiting to sync · sends automatically when you're online`;
   const dir = LS.get('direction', '');
-  $('direction').textContent = dir ? `⟢ “${dir}”` : '✦ Add your direction sentence';
+  $('direction').textContent = dir ? `“${dir}”` : 'Add your direction sentence'
   $('direction').classList.toggle('empty', !dir);
   renderToday();
   show('home');
@@ -315,7 +315,7 @@ function save() {
   hist[id] = { date: cur.date, sec: cur.sec, r, tags: cur.vals['태그'] || [], memo: cur.vals['메모'] || cur.vals['한 줄 메모'] || '', at: hm(new Date()), savedAt: `${ymd(new Date())} ${hm(new Date())}`, vals: cur.vals };
   saveHist();
   enqueue(recs);
-  toast(['Saved ⋆｡✩', 'Saved ✶', 'Saved ˚✧', 'Saved ⭑'][Math.floor(Math.random() * 4)]);
+  toast('Saved');
   renderHome();
 }
 
@@ -400,7 +400,7 @@ $('copyLink').addEventListener('click', async () => {
   try {
     const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
     const o = JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4)))));
-    if (o.u && String(o.u).startsWith('https://script.google.com/')) { LS.set('url', o.u); LS.set('secret', o.s || ''); toast('Connected to your sheet ✓'); }
+    if (o.u && String(o.u).startsWith('https://script.google.com/')) { LS.set('url', o.u); LS.set('secret', o.s || ''); toast('Connected to your sheet'); }
   } catch {}
   history.replaceState(null, '', location.pathname);
 })();
@@ -544,7 +544,7 @@ function renderToday() {
   const big = svgEl('text', { x: cx, y: cy - 46, class: 'arc-big', 'text-anchor': 'middle' }); big.textContent = `${n} of 4`;
   const dayDone = done.has(idOf(defaultDate('하루'), '하루'));
   const small = svgEl('text', { x: cx, y: cy - 24, class: 'arc-small', 'text-anchor': 'middle' });
-  small.textContent = n === 4 && dayDone ? '⋆｡˚ a complete day ˚｡⋆' : dayDone ? 'whole day logged ✩' : n === 4 ? 'all four ⋆ one more: the whole day' : '˚ check-ins today ˚';
+  small.textContent = n === 4 && dayDone ? 'a complete day' : dayDone ? 'whole day logged' : n === 4 ? 'the whole day remains' : 'check-ins today';
   svg.append(big, small);
   $('todayArc').replaceChildren(svg);
 }
