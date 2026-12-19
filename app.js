@@ -17,6 +17,8 @@ const EXERCISES = ['필라테스', '헬스(근력)', '홈트', '러닝', '걷기
 
 const MINUTES = Array.from({ length: 36 }, (_, i) => (i + 1) * 5); // 5분–3시간, iPhone·iPad에서는 휠로 열림
 
+// 제목 옆 작은 별 (섹션마다 다르게, 아주 작게)
+const DECO = { 아침: '˚ ✧', 점심: '⋆', 오후: '✧', 밤: '⋆ ˚ ✧', 하루: '✧ ⋆ ˚' };
 const SECTIONS = [
   { key: '아침', label: 'Morning', hint: 'Mood · sleep · breakfast' },
   { key: '점심', label: 'Lunch', hint: 'Mood · lunch · medication' },
@@ -134,7 +136,7 @@ function renderHome() {
     return el('button', {
       class: `sec${isDone ? ' done' : ''}${s.wide ? ' wide' : ''}`,
       on: { click: () => openForm(s.key) },
-    }, [el('b', { text: s.label }), el('small', { text: (isDone ? 'Logged · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
+    }, [el('b', {}, [s.label, el('span', { class: 'deco', 'aria-hidden': 'true', text: DECO[s.key] })]), el('small', { text: (isDone ? 'Logged · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
   }));
   const q = LS.get('queue', []);
   $('queueNote').hidden = !q.length && !!LS.get('url', '');
