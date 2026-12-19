@@ -109,7 +109,7 @@ let hist = LS.get('hist', {}); // id → { date, sec, r: {기분..}, tags, memo,
 
 function defaultDate(sec) {
   const n = new Date();
-  if (n.getHours() < 4 && (sec === '밤' || sec === '하루')) n.setDate(n.getDate() - 1); // 자정 넘어 적는 밤 기록은 전날로
+  if (n.getHours() < 4) n.setDate(n.getDate() - 1); // 새벽 4시 전에는 모든 기록이 전날 것
   return ymd(n);
 }
 function guessSection() {
@@ -122,17 +122,15 @@ const idOf = (date, sec) => `${date}_${sec}`;
 // ---------- 홈 ----------
 function renderHome() {
   const t = new Date();
-  const date = ymd(t);
-  $('today').textContent = t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const date = defaultDate();
+  $('today').textContent = parseYmd(date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const h = t.getHours();
   $('hello').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const done = doneIds();
   const g = guessSection();
   $('sections').replaceChildren(...SECTIONS.map(s => {
-    const d = s.key === '하루' || s.key === '밤' ? defaultDate(s.key) : date;
-    const isDone = done.has(idOf(d, s.key));
-    const forPrev = d !== date; // 새벽 4시 전: 밤·하루 기록은 전날 것
-    const prevLabel = forPrev ? ' · ' + parseYmd(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+    const isDone = done.has(idOf(date, s.key));
+    const prevLabel = '';
     return el('button', {
       class: `sec${isDone ? ' done' : ''}${s.wide ? ' wide' : ''}`,
       on: { click: () => openForm(s.key) },
@@ -350,8 +348,9 @@ async function pull() {
   const url = LS.get('url', ''), secret = LS.get('secret', '');
   if (!url) return null;
   try {
-    const res = await fetch(`${url}?action=status&secret=${encodeURIComponent(secret)}`);
-    const j = await res.json();
+    let res, j;
+    try { res = await fetch(`${url}?action=status&secret=${encodeURIComponent(secret)}`); } catch { return { ok: false, error: 'unreachable' }; }
+    try { j = await res.json(); } catch { return { ok: false, error: 'not json' }; }
     if (!j.ok) return j;
     serverIds = new Set(j.ids); LS.set('serverIds', j.ids);
     LS.set('scriptV', j.v || (j.rows?.tabs ? 3 : j.rows ? 2 : 1));
@@ -418,7 +417,14 @@ $('saveSettings').addEventListener('click', async () => {
   const m = $('setMsg'); m.className = 'msg'; m.textContent = 'Checking…';
   const j = await pull();
   if (j?.ok) { m.className = 'msg ok'; m.textContent = 'Connected ✓'; flush(); showLink(); }
-  else m.textContent = j?.error === 'wrong secret' ? 'Password doesn\'t match the SECRET in Apps Script.' : 'Couldn\'t connect. Check the URL.';
+  else {
+    const u = $('url').value.trim();
+    m.textContent = j?.error === 'wrong secret' ? 'Password doesn\'t match the SECRET in Apps Script.'
+      : !/^https:\/\/script\.google\.com\/.+\/exec$/.test(u) ? 'Use the Web app URL from Apps Script. It starts with script.google.com and ends in /exec.'
+      : j?.error === 'unreachable' ? 'The script didn\'t answer. In Deploy, set "Who has access" to Anyone, then deploy again.'
+      : j?.error === 'not json' ? 'The script sent a page, not data. Save Code.gs, then Deploy → New deployment.'
+      : 'Couldn\'t connect: ' + (j?.error || 'unknown');
+  }
 });
 $('back').addEventListener('click', renderHome);
 $('back2').addEventListener('click', renderHome);
@@ -484,10 +490,14 @@ const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w
 // ---------- 오늘: 하루를 나는 비행 경로 (Focus Flight 느낌) ----------
 const SLOT_TIME = { 아침: '07:00', 점심: '12:30', 오후: '16:30', 밤: '22:30' };
 function renderToday() {
-  const date = ymd(new Date());
+  const date = defaultDate();
   const done = doneIds();
-  const W = 360, H = 162, cx = W / 2, cy = 150, R = 120;
-  const t2a = hhmm => { const [h, m] = hhmm.split(':').map(Number); const f = Math.min(1, Math.max(0, (h + m / 60 - 6) / 18)); return Math.PI * (170 - 160 * f) / 180; };
+  const W = 360, H = 162, cx = W / 2, cy = 148, R = 104;
+  // 시각 → 각도: 정류장 시각에 정확히 정류장 위를 지나도록 구간별로 이어 붙임 (새벽 4시 전은 하루 끝)
+  const KNOTS = [[6, 170], [7, 160], [12.5, 160 - 140 / 3], [16.5, 160 - 280 / 3], [22.5, 20], [24, 10]];
+  const t2a = hhmm => { const [hh, m] = hhmm.split(':').map(Number); let t = hh + m / 60; if (t < 4) t += 24; t = Math.min(24, Math.max(6, t));
+    for (let k = 1; k < KNOTS.length; k++) if (t <= KNOTS[k][0]) { const [t0, d0] = KNOTS[k - 1], [t1, d1] = KNOTS[k]; return Math.PI * (d0 + (d1 - d0) * (t - t0) / (t1 - t0)) / 180; }
+    return Math.PI * 10 / 180; };
   const pt = a => [cx + R * Math.cos(a), cy - R * Math.sin(a)];
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'arc', role: 'img', 'aria-label': 'Today' });
   const defs = svgEl('defs', {});
@@ -500,17 +510,30 @@ function renderToday() {
   const now = new Date(), nowA = t2a(hm(now)), [nx, ny] = pt(nowA);
   svg.append(svgEl('path', { d: `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${nx} ${ny}`, class: 'flown' }));
   let n = 0;
-  SLOTS.forEach(sec => {
-    const [x, y] = pt(t2a(SLOT_TIME[sec]));
-    const isDone = done.has(idOf(sec === '밤' ? defaultDate('밤') : date, sec));
+  // 정류장은 실제 시각 대신 고르게 배치 (160°, 113°, 67°, 20°), 이름은 원 바깥쪽에
+  const tg = svgEl('linearGradient', { id: 'doneG', x1: 0, y1: 0, x2: 1, y2: 1 });
+  tg.append(svgEl('stop', { offset: '0%', 'stop-color': '#8fc3f2' }), svgEl('stop', { offset: '100%', 'stop-color': '#2f62a6' }));
+  const rg = svgEl('linearGradient', { id: 'ringG', x1: 0, y1: 0, x2: 1, y2: 1 });
+  rg.append(svgEl('stop', { offset: '0%', 'stop-color': '#f7dfa6' }), svgEl('stop', { offset: '100%', 'stop-color': '#c99a4a' }));
+  defs.append(tg, rg);
+  SLOTS.forEach((sec, i) => {
+    const a = Math.PI * (160 - i * 140 / 3) / 180;
+    const [x, y] = pt(a);
+    const isDone = done.has(idOf(date, sec));
     if (isDone) n++;
     const g = svgEl('g', { class: 'station' + (isDone ? ' done' : ''), tabindex: 0, role: 'button', 'aria-label': `${SLOT_EN[sec]} ${isDone ? 'logged' : 'not logged'}` });
-    g.append(svgEl('circle', { cx: x, cy: y, r: 7.5, class: 'dot' }));
-    if (isDone) g.append(svgEl('path', { d: `M ${x - 3.2} ${y + .2} l 2.2 2.3 l 4.2 -4.6`, class: 'tick' }));
-    const side = y > cy - 70; // 양 끝 정류장은 점 아래, 위쪽 정류장은 점 위에 이름
-    const ty = side ? y + 23 : y - 28;
-    const t = svgEl('text', { x, y: ty, class: 'slab', 'text-anchor': 'middle' }); t.textContent = SLOT_EN[sec];
-    const tt = svgEl('text', { x, y: ty + 13, class: 'stime', 'text-anchor': 'middle' }); tt.textContent = SLOT_TIME[sec];
+    if (isDone) {
+      g.append(svgEl('circle', { cx: x, cy: y, r: 10.5, class: 'ring' }));
+      g.append(svgEl('circle', { cx: x, cy: y, r: 7, class: 'dot' }));
+      g.append(svgEl('path', { d: `M ${x - 2.9} ${y + .1} L ${x - .8} ${y + 2.2} L ${x + 3} ${y - 2.2}`, class: 'tick' }));
+    } else g.append(svgEl('circle', { cx: x, cy: y, r: 6, class: 'dot' }));
+    const L = R + 30, lx = cx + L * Math.cos(a), ly = cy - L * Math.sin(a);
+    const top = i === 1 || i === 2;
+    const anchor = top ? 'middle' : i === 0 ? 'end' : 'start';
+    const ax = top ? lx : lx + (i === 0 ? 6 : -6);
+    const ny0 = top ? ly - 5 : ly - 2;
+    const t = svgEl('text', { x: ax, y: ny0, class: 'slab', 'text-anchor': anchor }); t.textContent = SLOT_EN[sec];
+    const tt = svgEl('text', { x: ax, y: ny0 + 13, class: 'stime', 'text-anchor': anchor }); tt.textContent = SLOT_TIME[sec];
     g.append(t, tt);
     g.addEventListener('click', () => openForm(sec));
     g.addEventListener('keydown', e => { if (e.key === 'Enter') openForm(sec); });
@@ -524,13 +547,9 @@ function renderToday() {
   const moonG = svgEl('radialGradient', { id: 'moonG', cx: '40%', cy: '35%', r: '75%' });
   moonG.append(svgEl('stop', { offset: '0%', 'stop-color': '#fffdf6' }), svgEl('stop', { offset: '60%', 'stop-color': '#f3eedf' }), svgEl('stop', { offset: '100%', 'stop-color': '#d9d6cc' }));
   defs.append(sunG, moonG);
-  // 출발(해)과 도착(달) 표시
-  const [sx, sy] = [x0 - 2, y0 + 16], [mx, my] = [x1 + 2, y1 + 16];
-  const s0 = svgEl('text', { x: sx, y: sy, class: 'endmark', 'text-anchor': 'middle' }); s0.textContent = '☼';
-  const m0 = svgEl('text', { x: mx, y: my, class: 'endmark', 'text-anchor': 'middle' }); m0.textContent = '☾';
   // 별: 저녁에 가까울수록 더 많이, 더 밝게
   // 작은 별 여러 종류 (밤이 가까울수록 밝아짐)
-  const STARS = [[246, 30, '✦', 7], [288, 52, '⋆', 9], [318, 92, '˚', 9], [300, 22, '✧', 7], [268, 76, '·', 10], [332, 40, '⋆', 7], [228, 14, '˙', 9], [344, 70, '✶', 6], [312, 120, '.', 9], [276, 12, '⭑', 5], [52, 44, '˚', 8], [30, 80, '·', 9], [110, 14, '⋆', 6], [196, 8, '✧', 5]];
+  const STARS = [[300, 30, '✦', 7], [326, 52, '⋆', 9], [346, 34, '˚', 9], [318, 14, '✧', 6], [282, 46, '·', 10], [340, 72, '⋆', 6], [180, 12, '✧', 5], [206, 66, '˙', 9], [156, 70, '.', 9], [272, 18, '⭑', 5], [34, 40, '˚', 8], [58, 22, '·', 9], [18, 64, '⋆', 6], [84, 50, '˙', 8]];
   const glow = Math.max(0, Math.min(1, (h - 12) / 8));
   STARS.forEach(([x, y, c, sz], i) => { const t = svgEl('text', { x, y, class: 'star', 'text-anchor': 'middle', style: `font-size:${sz}px;opacity:${(i > 9 ? .3 : .2 + .7 * glow).toFixed(2)}` }); t.textContent = c; svg.append(t); });
   const body = svgEl('g', { transform: `translate(${nx} ${ny})`, class: 'orb' + (night ? ' moon' : ' sun') });
@@ -561,7 +580,7 @@ function renderToday() {
 
 // ---------- 나의 한 주 ----------
 let weekOffset = 0;
-function weekStart(off) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + off * 7); return d; }
+function weekStart(off) { const d = parseYmd(defaultDate()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + off * 7); return d; }
 function weekDays(off) { const s = weekStart(off); return Array.from({ length: 7 }, (_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return ymd(d); }); }
 function entriesFor(days) { const set = new Set(days); return Object.entries(hist).filter(([, h]) => set.has(h.date)).map(([id, h]) => ({ id, ...h })); }
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -578,7 +597,7 @@ function renderWeek() {
   // 기분 지도: 7일 × 4회차
   const map = el('div', { class: 'moodmap' });
   map.append(el('span'), ...days.map(d => el('span', { class: 'mm-day', text: 'MTWTFSS'[(parseYmd(d).getDay() + 6) % 7] + ' ' + parseYmd(d).getDate() })));
-  const today = ymd(new Date());
+  const today = defaultDate();
   for (const sec of SLOTS) {
     map.append(el('span', { class: 'mm-slot', text: SLOT_EN[sec] }));
     for (const d of days) {

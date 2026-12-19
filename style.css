@@ -254,3 +254,9 @@ h1{font-weight:600;letter-spacing:-.015em}
 .primary{font-weight:700;letter-spacing:.08em}
 .eyebrow{font-weight:600;letter-spacing:.03em}
 .star{fill:#8fb2dc}
+/* stations: quiet hollow pearl → filled sapphire with a hairline gold ring */
+.station .dot{fill:rgba(255,255,255,.75);stroke:rgba(70,120,175,.55);stroke-width:1}
+.station.done .dot{fill:url(#doneG);stroke:rgba(255,255,255,.85);stroke-width:.8}
+.station .ring{fill:none;stroke:url(#ringG);stroke-width:.9}
+.station .tick{fill:none;stroke:#fff;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.station .dot{fill:rgba(30,55,85,.85);stroke:rgba(170,205,240,.5)}}
