@@ -504,7 +504,7 @@ function renderToday() {
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'arc', role: 'img', 'aria-label': 'Today' });
   const defs = svgEl('defs', {});
   const sky = svgEl('linearGradient', { id: 'skyg', x1: 0, y1: 0, x2: 1, y2: 0 });
-  sky.append(svgEl('stop', { offset: '0%', 'stop-color': '#f4c27a' }), svgEl('stop', { offset: '45%', 'stop-color': '#8cc4f0' }), svgEl('stop', { offset: '100%', 'stop-color': '#4a6fb0' }));
+  sky.append(svgEl('stop', { offset: '0%', 'stop-color': '#eaf5ff' }), svgEl('stop', { offset: '45%', 'stop-color': '#8cc4f0' }), svgEl('stop', { offset: '100%', 'stop-color': '#4a6fb0' }));
   defs.append(sky); svg.append(defs);
   const [x0, y0] = pt(t2a('06:00')), [x1, y1] = pt(t2a('24:00'));
   svg.append(svgEl('line', { x1: 24, y1: cy, x2: W - 24, y2: cy, class: 'horizon' }));
@@ -513,9 +513,12 @@ function renderToday() {
   svg.append(svgEl('path', { d: `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${nx} ${ny}`, class: 'flown' }));
   let n = 0;
   // 정류장은 실제 시각 대신 고르게 배치 (160°, 113°, 67°, 20°), 이름은 원 바깥쪽에
-  const tg = svgEl('linearGradient', { id: 'doneG', x1: 0, y1: 0, x2: 1, y2: 1 });
-  tg.append(svgEl('stop', { offset: '0%', 'stop-color': '#8fc3f2' }), svgEl('stop', { offset: '100%', 'stop-color': '#2f62a6' }));
-  defs.append(tg);
+  // 기록한 칸 = 유리 구슬 (밝은 화면은 남색, 어두운 화면은 흰색)
+  const navy = svgEl('radialGradient', { id: 'pearlNavy', cx: '35%', cy: '30%', r: '75%' });
+  navy.append(svgEl('stop', { offset: '0%', 'stop-color': '#7fa6dc' }), svgEl('stop', { offset: '55%', 'stop-color': '#2f528c' }), svgEl('stop', { offset: '100%', 'stop-color': '#152c55' }));
+  const white = svgEl('radialGradient', { id: 'pearlWhite', cx: '35%', cy: '30%', r: '75%' });
+  white.append(svgEl('stop', { offset: '0%', 'stop-color': '#ffffff' }), svgEl('stop', { offset: '60%', 'stop-color': '#e9f2fc' }), svgEl('stop', { offset: '100%', 'stop-color': '#a9c3e2' }));
+  defs.append(navy, white);
   SLOTS.forEach((sec, i) => {
     const a = Math.PI * (160 - i * 140 / 3) / 180;
     const [x, y] = pt(a);
@@ -523,8 +526,9 @@ function renderToday() {
     if (isDone) n++;
     const g = svgEl('g', { class: 'station' + (isDone ? ' done' : ''), tabindex: 0, role: 'button', 'aria-label': `${SLOT_EN[sec]} ${isDone ? 'logged' : 'not logged'}` });
     if (isDone) {
-      g.append(svgEl('circle', { cx: x, cy: y, r: 7, class: 'dot' }));
-      g.append(svgEl('path', { d: `M ${x - 2.9} ${y + .1} L ${x - .8} ${y + 2.2} L ${x + 3} ${y - 2.2}`, class: 'tick' }));
+      g.append(svgEl('circle', { cx: x, cy: y + 1.2, r: 8, class: 'pshadow' }));
+      g.append(svgEl('circle', { cx: x, cy: y, r: 7.5, class: 'dot' }));
+      g.append(svgEl('ellipse', { cx: x - 2.3, cy: y - 3, rx: 3, ry: 1.7, class: 'spec' }));
     } else g.append(svgEl('circle', { cx: x, cy: y, r: 6, class: 'dot' }));
     const L = R + 30, lx = cx + L * Math.cos(a), ly = cy - L * Math.sin(a);
     const top = i === 1 || i === 2;
@@ -542,9 +546,9 @@ function renderToday() {
   const h = now.getHours() + now.getMinutes() / 60;
   const night = h >= 18 || h < 5;
   const sunG = svgEl('radialGradient', { id: 'sunG', cx: '38%', cy: '35%', r: '70%' });
-  sunG.append(svgEl('stop', { offset: '0%', 'stop-color': '#fffaf0' }), svgEl('stop', { offset: '55%', 'stop-color': '#ffe3a3' }), svgEl('stop', { offset: '100%', 'stop-color': '#f4bd6c' }));
+  sunG.append(svgEl('stop', { offset: '0%', 'stop-color': '#ffffff' }), svgEl('stop', { offset: '60%', 'stop-color': '#f2f8ff' }), svgEl('stop', { offset: '100%', 'stop-color': '#cfe2f6' }));
   const moonG = svgEl('radialGradient', { id: 'moonG', cx: '40%', cy: '35%', r: '75%' });
-  moonG.append(svgEl('stop', { offset: '0%', 'stop-color': '#fffdf6' }), svgEl('stop', { offset: '60%', 'stop-color': '#f3eedf' }), svgEl('stop', { offset: '100%', 'stop-color': '#d9d6cc' }));
+  moonG.append(svgEl('stop', { offset: '0%', 'stop-color': '#ffffff' }), svgEl('stop', { offset: '60%', 'stop-color': '#eef3fb' }), svgEl('stop', { offset: '100%', 'stop-color': '#cbd7e8' }));
   defs.append(sunG, moonG);
   // 별: 저녁에 가까울수록 더 많이, 더 밝게
   // 작은 별 여러 종류 (밤이 가까울수록 밝아짐)
