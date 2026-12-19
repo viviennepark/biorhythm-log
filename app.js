@@ -122,7 +122,7 @@ const idOf = (date, sec) => `${date}_${sec}`;
 function renderHome() {
   const t = new Date();
   const date = ymd(t);
-  $('today').textContent = t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  $('today').textContent = '⋆｡˚ ' + t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' ˚｡⋆';
   const h = t.getHours();
   $('hello').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const done = doneIds();
@@ -133,14 +133,14 @@ function renderHome() {
     return el('button', {
       class: `sec${isDone ? ' done' : ''}${s.wide ? ' wide' : ''}`,
       on: { click: () => openForm(s.key) },
-    }, [el('b', { text: s.label }), el('small', { text: isDone ? 'Logged ✓ · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint })]);
+    }, [el('b', { text: s.label }), el('small', { text: isDone ? 'Logged ✩ · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint })]);
   }));
   const q = LS.get('queue', []);
   $('queueNote').hidden = !q.length && !!LS.get('url', '');
   $('queueNote').textContent = !LS.get('url', '') ? 'Connect your Google Sheet in Settings. Until then, entries stay on this device.'
     : `${q.length} waiting to sync · sends automatically when you're online`;
   const dir = LS.get('direction', '');
-  $('direction').textContent = dir ? `“${dir}”` : '✦ Add your direction sentence';
+  $('direction').textContent = dir ? `⟢ “${dir}”` : '✦ Add your direction sentence';
   $('direction').classList.toggle('empty', !dir);
   renderToday();
   show('home');
@@ -311,7 +311,7 @@ function save() {
   hist[id] = { date: cur.date, sec: cur.sec, r, tags: cur.vals['태그'] || [], memo: cur.vals['메모'] || cur.vals['한 줄 메모'] || '', at: hm(new Date()), savedAt: `${ymd(new Date())} ${hm(new Date())}`, vals: cur.vals };
   saveHist();
   enqueue(recs);
-  toast('Saved ✓');
+  toast(['Saved ⋆｡✩', 'Saved ✶', 'Saved ˚✧', 'Saved ⭑'][Math.floor(Math.random() * 4)]);
   renderHome();
 }
 
@@ -478,7 +478,7 @@ function renderToday() {
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'arc', role: 'img', 'aria-label': 'Today' });
   const defs = svgEl('defs', {});
   const sky = svgEl('linearGradient', { id: 'skyg', x1: 0, y1: 0, x2: 1, y2: 0 });
-  sky.append(svgEl('stop', { offset: '0%', 'stop-color': '#9fd0f5' }), svgEl('stop', { offset: '55%', 'stop-color': '#6fa9e0' }), svgEl('stop', { offset: '100%', 'stop-color': '#3d5f9e' }));
+  sky.append(svgEl('stop', { offset: '0%', 'stop-color': '#f4c27a' }), svgEl('stop', { offset: '45%', 'stop-color': '#8cc4f0' }), svgEl('stop', { offset: '100%', 'stop-color': '#4a6fb0' }));
   defs.append(sky); svg.append(defs);
   const [x0, y0] = pt(t2a('06:00')), [x1, y1] = pt(t2a('24:00'));
   svg.append(svgEl('line', { x1: 24, y1: cy, x2: W - 24, y2: cy, class: 'horizon' }));
@@ -502,16 +502,38 @@ function renderToday() {
     g.addEventListener('keydown', e => { if (e.key === 'Enter') openForm(sec); });
     svg.append(g);
   });
-  // 비행기: 지금 시각의 위치, 진행 방향으로 회전
-  const rot = -(nowA * 180 / Math.PI) + 90 - 90;
-  const plane = svgEl('g', { transform: `translate(${nx} ${ny}) rotate(${(90 - nowA * 180 / Math.PI)})`, class: 'plane' });
-  plane.append(svgEl('circle', { r: 13, class: 'plane-halo' }));
-  plane.append(svgEl('path', { d: 'M7 0 L-4 -1.1 L-6 -6 L-8 -6 L-6.6 -1 L-9.5 -.7 L-10.6 -2.8 L-11.8 -2.8 L-11.2 0 L-11.8 2.8 L-10.6 2.8 L-9.5 .7 L-6.6 1 L-8 6 L-6 6 L-4 1.1 Z', class: 'plane-body' }));
-  if (rot === rot) svg.append(plane);
+  // 해 → 달: 아침엔 해, 저녁 6시부터는 달. 지나갈수록 하늘에 별이 늘어남
+  const h = now.getHours() + now.getMinutes() / 60;
+  const night = h >= 18 || h < 5;
+  const sunG = svgEl('radialGradient', { id: 'sunG', cx: '38%', cy: '35%', r: '70%' });
+  sunG.append(svgEl('stop', { offset: '0%', 'stop-color': '#fffaf0' }), svgEl('stop', { offset: '55%', 'stop-color': '#ffe3a3' }), svgEl('stop', { offset: '100%', 'stop-color': '#f4bd6c' }));
+  const moonG = svgEl('radialGradient', { id: 'moonG', cx: '40%', cy: '35%', r: '75%' });
+  moonG.append(svgEl('stop', { offset: '0%', 'stop-color': '#ffffff' }), svgEl('stop', { offset: '100%', 'stop-color': '#dfe9fb' }));
+  const mask = svgEl('mask', { id: 'crescent' });
+  mask.append(svgEl('rect', { x: -20, y: -20, width: 40, height: 40, fill: '#fff' }), svgEl('circle', { cx: 5.5, cy: -4, r: 9, fill: '#000' }));
+  defs.append(sunG, moonG, mask);
+  // 출발(해)과 도착(달) 표시
+  const [sx, sy] = [x0 - 2, y0 + 16], [mx, my] = [x1 + 2, y1 + 16];
+  const s0 = svgEl('text', { x: sx, y: sy, class: 'endmark', 'text-anchor': 'middle' }); s0.textContent = '☼';
+  const m0 = svgEl('text', { x: mx, y: my, class: 'endmark', 'text-anchor': 'middle' }); m0.textContent = '☾';
+  // 별: 저녁에 가까울수록 더 많이, 더 밝게
+  const STARS = [[250, 34, '✦'], [292, 58, '⋆'], [318, 96, '˚'], [300, 24, '✧'], [270, 82, '·'], [330, 40, '⋆'], [52, 40, '˚']];
+  const glow = Math.max(0, Math.min(1, (h - 12) / 8));
+  STARS.forEach(([x, y, c], i) => { const t = svgEl('text', { x, y, class: 'star', 'text-anchor': 'middle', style: `opacity:${(i > 6 ? .35 : .25 + .65 * glow).toFixed(2)}` }); t.textContent = c; svg.append(t); });
+  const body = svgEl('g', { transform: `translate(${nx} ${ny})`, class: 'orb' + (night ? ' moon' : ' sun') });
+  if (night) {
+    body.append(svgEl('circle', { r: 16, class: 'orb-halo' }));
+    body.append(svgEl('circle', { r: 9.5, fill: 'url(#moonG)', mask: 'url(#crescent)', class: 'orb-core' }));
+  } else {
+    body.append(svgEl('circle', { r: 17, class: 'orb-halo' }));
+    for (let k = 0; k < 12; k++) { const a2 = k * Math.PI / 6; body.append(svgEl('line', { x1: 12 * Math.cos(a2), y1: 12 * Math.sin(a2), x2: 15 * Math.cos(a2), y2: 15 * Math.sin(a2), class: 'ray' })); }
+    body.append(svgEl('circle', { r: 9, fill: 'url(#sunG)', class: 'orb-core' }));
+  }
+  svg.append(body);
   const big = svgEl('text', { x: cx, y: cy - 46, class: 'arc-big', 'text-anchor': 'middle' }); big.textContent = `${n} of 4`;
   const dayDone = done.has(idOf(defaultDate('하루'), '하루'));
   const small = svgEl('text', { x: cx, y: cy - 24, class: 'arc-small', 'text-anchor': 'middle' });
-  small.textContent = n === 4 && dayDone ? 'a complete day ✦' : dayDone ? 'whole day logged' : 'check-ins today';
+  small.textContent = n === 4 && dayDone ? '⋆｡˚ a complete day ˚｡⋆' : dayDone ? 'whole day logged ✩' : n === 4 ? 'all four ⋆ one more: the whole day' : '˚ check-ins today ˚';
   svg.append(big, small);
   $('todayArc').replaceChildren(svg);
 }
