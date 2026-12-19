@@ -513,9 +513,7 @@ function renderToday() {
   // 정류장은 실제 시각 대신 고르게 배치 (160°, 113°, 67°, 20°), 이름은 원 바깥쪽에
   const tg = svgEl('linearGradient', { id: 'doneG', x1: 0, y1: 0, x2: 1, y2: 1 });
   tg.append(svgEl('stop', { offset: '0%', 'stop-color': '#8fc3f2' }), svgEl('stop', { offset: '100%', 'stop-color': '#2f62a6' }));
-  const rg = svgEl('linearGradient', { id: 'ringG', x1: 0, y1: 0, x2: 1, y2: 1 });
-  rg.append(svgEl('stop', { offset: '0%', 'stop-color': '#f7dfa6' }), svgEl('stop', { offset: '100%', 'stop-color': '#c99a4a' }));
-  defs.append(tg, rg);
+  defs.append(tg);
   SLOTS.forEach((sec, i) => {
     const a = Math.PI * (160 - i * 140 / 3) / 180;
     const [x, y] = pt(a);
@@ -523,7 +521,6 @@ function renderToday() {
     if (isDone) n++;
     const g = svgEl('g', { class: 'station' + (isDone ? ' done' : ''), tabindex: 0, role: 'button', 'aria-label': `${SLOT_EN[sec]} ${isDone ? 'logged' : 'not logged'}` });
     if (isDone) {
-      g.append(svgEl('circle', { cx: x, cy: y, r: 10.5, class: 'ring' }));
       g.append(svgEl('circle', { cx: x, cy: y, r: 7, class: 'dot' }));
       g.append(svgEl('path', { d: `M ${x - 2.9} ${y + .1} L ${x - .8} ${y + 2.2} L ${x + 3} ${y - 2.2}`, class: 'tick' }));
     } else g.append(svgEl('circle', { cx: x, cy: y, r: 6, class: 'dot' }));
