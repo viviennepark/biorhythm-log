@@ -2,7 +2,8 @@
 // ---------- 기본 목록 (설정 탭에서 추가한 항목은 시트에 저장돼 모든 기기에 보임) ----------
 const RATINGS = ['기분', '불안·긴장', '슬픔·우울', '짜증·예민', '활력', '집중력', '신체 컨디션'];
 const RATING_EN = ['Mood', 'Anxiety', 'Sadness', 'Irritability', 'Energy', 'Focus', 'Physical condition'];
-const PLACES = ['공릉동 집', '이촌동 집', '학교', '윈터스쿨', '이동 중', '카페', '식당', '헬스장'];
+const DEFAULT_PLACES = ['공릉동 집', '이촌동 집', '학교', '윈터스쿨', '이동 중', '카페', '식당', '헬스장'];
+let PLACES = (() => { try { const v = JSON.parse(localStorage.getItem('bio.places')); return Array.isArray(v) && v.length ? v : DEFAULT_PLACES; } catch { return DEFAULT_PLACES; } })();
 const MEALS = ['샐러드', '계란', '고기', '해산물', '한식', '이탈리안', '양식', '싸 온 도시락', '단백질 요거트', '오트·통곡물 빵', '과일', '빵·과자·단 것', '외식·배달', '걸렀음'];
 // Apple 건강 '마음 상태'처럼: 기분 점수에 맞는 감정 단어를 먼저 보여주고, 여러 개 고르기
 const EMO = {
@@ -71,7 +72,7 @@ function spec(sec) {
       ['text', '스트레스 내용', '', { ph: 'What happened · optional' }],
       ['chips', '월경', 'Period', { opts: ['없음', '시작', '중', '마지막 날'] }],
       ['scale', '월경 증상(0–3)', 'Period symptoms', { min: 0, max: 3, ends: ['none', 'severe'] }],
-      ['chips', '오늘 자는 곳', 'Sleeping at', { opts: PLACES.filter(p => p.includes('집') || p === '윈터스쿨'), remember: true, kind: 'place' }],
+      ['chips', '오늘 자는 곳', 'Sleeping at', { opts: PLACES.filter(p => /집|home|기숙사|윈터스쿨/i.test(p)), remember: true, kind: 'place' }],
       ['scale', '내일 아침 기분 예상(1–7)', 'Tomorrow morning, I expect to feel', { min: 1, max: 7, ends: ['bad', 'great'] }],
     ]],
     ['card', 'One Line', [['text', '한 줄 메모', '', { area: true, ph: 'Optional' }]]],
@@ -122,7 +123,7 @@ const idOf = (date, sec) => `${date}_${sec}`;
 function renderHome() {
   const t = new Date();
   const date = ymd(t);
-  $('today').textContent = '⋆｡˚ ' + t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' ˚｡⋆';
+  $('today').textContent = t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const h = t.getHours();
   $('hello').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const done = doneIds();
@@ -355,6 +356,8 @@ async function pull() {
     serverIds = new Set(j.ids); LS.set('serverIds', j.ids);
     LS.set('scriptV', j.v || (j.rows?.tabs ? 3 : j.rows ? 2 : 1));
     const ex = { meal: [], exercise: [], tag: [], place: [] };
+    const plRow = (j.options || []).filter(o => o.kind === 'places').pop();
+    if (plRow && !LS.get('queue', []).some(r => r.id === 'places')) { const l = String(plRow.name || '').split(',').map(x => x.trim()).filter(Boolean); if (l.length) { PLACES = l; LS.set('places', l); } }
     const dirRow = (j.options || []).filter(o => o.kind === 'direction').pop();
     if (dirRow && !LS.get('queue', []).some(r => r.id === 'direction')) LS.set('direction', String(dirRow.name || ''));
     for (const o of j.options || []) if (ex[o.kind] && o.name) ex[o.kind].push(String(o.name));
@@ -372,13 +375,19 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; c
 
 // ---------- 설정 ----------
 $('direction').addEventListener('click', () => $('gear').click());
+$('savePlaces').addEventListener('click', () => {
+  const l = $('placesText').value.split(',').map(x => x.trim()).filter(Boolean);
+  PLACES = l.length ? l : DEFAULT_PLACES; LS.set('places', PLACES);
+  enqueue([{ tab: '앱_설정', id: 'places', row: { 종류: 'places', 이름: PLACES.join(', ') } }]);
+  $('placesMsg').className = 'msg ok'; $('placesMsg').textContent = 'Saved';
+});
 $('saveDir').addEventListener('click', () => {
   const t = $('dirText').value.trim();
   LS.set('direction', t);
   enqueue([{ tab: '앱_설정', id: 'direction', row: { 종류: 'direction', 이름: t } }]);
   $('dirMsg').className = 'msg ok'; $('dirMsg').textContent = t ? 'Saved ✓ It\'s on your home screen now.' : 'Cleared.';
 });
-$('gear').addEventListener('click', () => { $('dirText').value = LS.get('direction', ''); $('dirMsg').textContent = ''; $('oldScript').hidden = !LS.get('url', '') || LS.get('scriptV', 3) >= 3; $('url').value = LS.get('url', ''); $('secret').value = LS.get('secret', ''); $('setMsg').textContent = ''; showLink(); show('settings'); });
+$('gear').addEventListener('click', () => { $('placesText').value = PLACES.join(', '); $('placesMsg').textContent = ''; $('dirText').value = LS.get('direction', ''); $('dirMsg').textContent = ''; $('oldScript').hidden = !LS.get('url', '') || LS.get('scriptV', 3) >= 3; $('url').value = LS.get('url', ''); $('secret').value = LS.get('secret', ''); $('setMsg').textContent = ''; showLink(); show('settings'); });
 // 다른 기기 연결 링크: 주소와 비밀번호를 링크 안에 담아, 열기만 하면 자동 연결
 function connectLink() {
   const raw = JSON.stringify({ u: LS.get('url', ''), s: LS.get('secret', '') });
@@ -520,9 +529,10 @@ function renderToday() {
   const s0 = svgEl('text', { x: sx, y: sy, class: 'endmark', 'text-anchor': 'middle' }); s0.textContent = '☼';
   const m0 = svgEl('text', { x: mx, y: my, class: 'endmark', 'text-anchor': 'middle' }); m0.textContent = '☾';
   // 별: 저녁에 가까울수록 더 많이, 더 밝게
-  const STARS = [[250, 34, '✦'], [292, 58, '⋆'], [318, 96, '˚'], [300, 24, '✧'], [270, 82, '·'], [330, 40, '⋆'], [52, 40, '˚']];
+  // 작은 별 여러 종류 (밤이 가까울수록 밝아짐)
+  const STARS = [[246, 30, '✦', 7], [288, 52, '⋆', 9], [318, 92, '˚', 9], [300, 22, '✧', 7], [268, 76, '·', 10], [332, 40, '⋆', 7], [228, 14, '˙', 9], [344, 70, '✶', 6], [312, 120, '.', 9], [276, 12, '⭑', 5], [52, 44, '˚', 8], [30, 80, '·', 9], [110, 14, '⋆', 6], [196, 8, '✧', 5]];
   const glow = Math.max(0, Math.min(1, (h - 12) / 8));
-  STARS.forEach(([x, y, c], i) => { const t = svgEl('text', { x, y, class: 'star', 'text-anchor': 'middle', style: `opacity:${(i > 6 ? .35 : .25 + .65 * glow).toFixed(2)}` }); t.textContent = c; svg.append(t); });
+  STARS.forEach(([x, y, c, sz], i) => { const t = svgEl('text', { x, y, class: 'star', 'text-anchor': 'middle', style: `font-size:${sz}px;opacity:${(i > 9 ? .3 : .2 + .7 * glow).toFixed(2)}` }); t.textContent = c; svg.append(t); });
   const body = svgEl('g', { transform: `translate(${nx} ${ny})`, class: 'orb' + (night ? ' moon' : ' sun') });
   if (night) {
     // 오늘 날짜의 실제 달 모양 (기준 신월 2000-01-06 18:14 UTC, 삭망월 29.53일)
