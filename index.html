@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>바이오리듬 기록</title>
+<meta name="theme-color" content="#d9eeff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="바이오리듬">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="home" class="view">
+    <header class="top">
+      <div class="grow">
+        <h1>오늘 기록</h1>
+        <p id="today" class="sub"></p>
+      </div>
+      <button id="gear" class="icon" aria-label="설정">⚙︎</button>
+    </header>
+    <div id="sections" class="grid"></div>
+    <p id="queueNote" class="note" hidden></p>
+  </section>
+
+  <section id="form" class="view" hidden>
+    <header class="top">
+      <button id="back" class="icon" aria-label="뒤로">‹</button>
+      <div class="grow">
+        <h1 id="formTitle"></h1>
+        <label class="sub datepick">날짜 <input id="date" type="date"></label>
+      </div>
+    </header>
+    <div id="fields"></div>
+    <p id="formMsg" class="msg" role="alert"></p>
+    <button id="save" class="primary">저장</button>
+  </section>
+
+  <section id="settings" class="view" hidden>
+    <header class="top">
+      <button id="back2" class="icon" aria-label="뒤로">‹</button>
+      <h1 class="grow">설정</h1>
+    </header>
+    <div class="card">
+      <label class="field"><span>Google 시트 연결 주소 (웹 앱 URL)</span>
+        <input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label class="field"><span>비밀 키</span>
+        <input id="secret" type="text" placeholder="Apps Script에 적은 SECRET 값" autocomplete="off"></label>
+      <button id="saveSettings" class="primary">저장하고 연결 확인</button>
+      <p id="setMsg" class="msg"></p>
+    </div>
+    <p class="note">연결 정보는 이 기기에만 저장됩니다. 휴대폰과 iPad에서 각각 한 번씩 입력하세요.</p>
+  </section>
+</main>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
