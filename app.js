@@ -130,10 +130,12 @@ function renderHome() {
   $('sections').replaceChildren(...SECTIONS.map(s => {
     const d = s.key === '하루' || s.key === '밤' ? defaultDate(s.key) : date;
     const isDone = done.has(idOf(d, s.key));
+    const forPrev = d !== date; // 새벽 4시 전: 밤·하루 기록은 전날 것
+    const prevLabel = forPrev ? ' · ' + parseYmd(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
     return el('button', {
       class: `sec${isDone ? ' done' : ''}${s.wide ? ' wide' : ''}`,
       on: { click: () => openForm(s.key) },
-    }, [el('b', { text: s.label }), el('small', { text: isDone ? 'Logged ✩ · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint })]);
+    }, [el('b', { text: s.label }), el('small', { text: (isDone ? 'Logged ✩ · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
   }));
   const q = LS.get('queue', []);
   $('queueNote').hidden = !q.length && !!LS.get('url', '');
@@ -154,7 +156,9 @@ function openForm(sec, date) {
   const draft = LS.get('draft.' + idOf(date, sec), null);
   const loc = hist[idOf(date, sec)], rw = raw[idOf(date, sec)];
   const sheetNewer = rw && (!loc?.vals || String(rw['저장 시각'] || '') > String(loc.savedAt || ''));
-  const saved = sheetNewer ? valsFromSheet(sec, date) : loc?.vals ? { ...loc.vals } : null;
+  // 이 기기 값 + 시트 값을 합침. 둘 다 있으면 더 최근에 저장된 쪽이 우선, 한쪽에만 있는 항목(식사·수면 등)은 그대로 유지
+  const fromSheet = rw ? valsFromSheet(sec, date) : null, fromLocal = loc?.vals ? { ...loc.vals } : null;
+  const saved = fromSheet && fromLocal ? (sheetNewer ? { ...fromLocal, ...fromSheet } : { ...fromSheet, ...fromLocal }) : fromSheet || fromLocal;
   const vals = draft || saved || {};
   if (!draft && !saved) { // 기억해 둔 값 채우기 (장소, 취침·기상 시각 등)
     walk(spec(sec), f => { if (f[3]?.remember) { const v = LS.get('last.' + f[1], null); if (v != null) vals[f[1]] = v; } if (f[3]?.now) vals[f[1]] = hm(new Date()); });
@@ -349,6 +353,7 @@ async function pull() {
     const j = await res.json();
     if (!j.ok) return j;
     serverIds = new Set(j.ids); LS.set('serverIds', j.ids);
+    LS.set('scriptV', j.v || (j.rows?.tabs ? 3 : j.rows ? 2 : 1));
     const ex = { meal: [], exercise: [], tag: [], place: [] };
     const dirRow = (j.options || []).filter(o => o.kind === 'direction').pop();
     if (dirRow && !LS.get('queue', []).some(r => r.id === 'direction')) LS.set('direction', String(dirRow.name || ''));
@@ -373,7 +378,7 @@ $('saveDir').addEventListener('click', () => {
   enqueue([{ tab: '앱_설정', id: 'direction', row: { 종류: 'direction', 이름: t } }]);
   $('dirMsg').className = 'msg ok'; $('dirMsg').textContent = t ? 'Saved ✓ It\'s on your home screen now.' : 'Cleared.';
 });
-$('gear').addEventListener('click', () => { $('dirText').value = LS.get('direction', ''); $('dirMsg').textContent = ''; $('url').value = LS.get('url', ''); $('secret').value = LS.get('secret', ''); $('setMsg').textContent = ''; showLink(); show('settings'); });
+$('gear').addEventListener('click', () => { $('dirText').value = LS.get('direction', ''); $('dirMsg').textContent = ''; $('oldScript').hidden = !LS.get('url', '') || LS.get('scriptV', 3) >= 3; $('url').value = LS.get('url', ''); $('secret').value = LS.get('secret', ''); $('setMsg').textContent = ''; showLink(); show('settings'); });
 // 다른 기기 연결 링크: 주소와 비밀번호를 링크 안에 담아, 열기만 하면 자동 연결
 function connectLink() {
   const raw = JSON.stringify({ u: LS.get('url', ''), s: LS.get('secret', '') });
@@ -508,10 +513,8 @@ function renderToday() {
   const sunG = svgEl('radialGradient', { id: 'sunG', cx: '38%', cy: '35%', r: '70%' });
   sunG.append(svgEl('stop', { offset: '0%', 'stop-color': '#fffaf0' }), svgEl('stop', { offset: '55%', 'stop-color': '#ffe3a3' }), svgEl('stop', { offset: '100%', 'stop-color': '#f4bd6c' }));
   const moonG = svgEl('radialGradient', { id: 'moonG', cx: '40%', cy: '35%', r: '75%' });
-  moonG.append(svgEl('stop', { offset: '0%', 'stop-color': '#ffffff' }), svgEl('stop', { offset: '100%', 'stop-color': '#dfe9fb' }));
-  const mask = svgEl('mask', { id: 'crescent' });
-  mask.append(svgEl('rect', { x: -20, y: -20, width: 40, height: 40, fill: '#fff' }), svgEl('circle', { cx: 5.5, cy: -4, r: 9, fill: '#000' }));
-  defs.append(sunG, moonG, mask);
+  moonG.append(svgEl('stop', { offset: '0%', 'stop-color': '#fffdf6' }), svgEl('stop', { offset: '60%', 'stop-color': '#f3eedf' }), svgEl('stop', { offset: '100%', 'stop-color': '#d9d6cc' }));
+  defs.append(sunG, moonG);
   // 출발(해)과 도착(달) 표시
   const [sx, sy] = [x0 - 2, y0 + 16], [mx, my] = [x1 + 2, y1 + 16];
   const s0 = svgEl('text', { x: sx, y: sy, class: 'endmark', 'text-anchor': 'middle' }); s0.textContent = '☼';
@@ -522,8 +525,16 @@ function renderToday() {
   STARS.forEach(([x, y, c], i) => { const t = svgEl('text', { x, y, class: 'star', 'text-anchor': 'middle', style: `opacity:${(i > 6 ? .35 : .25 + .65 * glow).toFixed(2)}` }); t.textContent = c; svg.append(t); });
   const body = svgEl('g', { transform: `translate(${nx} ${ny})`, class: 'orb' + (night ? ' moon' : ' sun') });
   if (night) {
-    body.append(svgEl('circle', { r: 16, class: 'orb-halo' }));
-    body.append(svgEl('circle', { r: 9.5, fill: 'url(#moonG)', mask: 'url(#crescent)', class: 'orb-core' }));
+    // 오늘 날짜의 실제 달 모양 (기준 신월 2000-01-06 18:14 UTC, 삭망월 29.53일)
+    const p = ((((now.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588853) + 29.530588853) % 29.530588853 / 29.530588853;
+    const r = 10, rx = Math.abs(Math.cos(2 * Math.PI * p)) * r;
+    const waxing = p < 0.5, crescent = p < 0.25 || p > 0.75;
+    const outer = waxing ? 1 : 0, inner = waxing ? (crescent ? 0 : 1) : (crescent ? 1 : 0);
+    body.append(svgEl('circle', { r: 17, class: 'orb-halo' }));
+    body.append(svgEl('circle', { r, class: 'moon-dark' }));
+    if (Math.abs(p - 0.5) < 0.03) body.append(svgEl('circle', { r, fill: 'url(#moonG)', class: 'orb-core' }));
+    else if (p > 0.03 && p < 0.97) body.append(svgEl('path', { d: `M 0 ${-r} A ${r} ${r} 0 0 ${outer} 0 ${r} A ${rx} ${r} 0 0 ${inner} 0 ${-r} Z`, fill: 'url(#moonG)', class: 'orb-core' }));
+    body.append(svgEl('circle', { r, class: 'moon-rim' }));
   } else {
     body.append(svgEl('circle', { r: 17, class: 'orb-halo' }));
     for (let k = 0; k < 12; k++) { const a2 = k * Math.PI / 6; body.append(svgEl('line', { x1: 12 * Math.cos(a2), y1: 12 * Math.sin(a2), x2: 15 * Math.cos(a2), y2: 15 * Math.sin(a2), class: 'ray' })); }

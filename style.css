@@ -175,7 +175,7 @@ body,.scale button,select,.lab small,.eyebrow{font-variant-numeric:lining-nums t
 
 /* ===== round 2: Cormorant titles, floating liquid glass, flight path ===== */
 h1{font:500 clamp(46px,12vw,62px)/1 var(--script);letter-spacing:-.01em}
-.sec b{font:500 34px/1 var(--script);letter-spacing:-.005em}
+.sec b{font:500 clamp(26px,7.6vw,34px)/1 var(--script);letter-spacing:-.005em}
 .card h2{font:500 30px/1.05 var(--script);letter-spacing:-.005em}
 .weekBtn span{font:500 30px/1 var(--script)}
 .stat b{font:500 46px/1 var(--script)}
@@ -235,17 +235,20 @@ h1{font:500 clamp(46px,12vw,62px)/1 var(--script);letter-spacing:-.01em}
 .orb.moon .orb-core{filter:drop-shadow(0 2px 5px rgba(60,90,160,.35))}
 @media (prefers-color-scheme:dark){.star{fill:#dfe9ff}}
 
-/* tiny sparkles on cards and buttons */
-.card h2::after{content:" ⋆｡˚";font:400 16px var(--serif);color:var(--faint);letter-spacing:.05em}
+/* tiny sparkles right after the titles */
+.card h2::after{content:" ⋆｡˚";font:400 15px var(--serif);color:var(--faint);letter-spacing:.05em;vertical-align:.35em}
 .card:nth-of-type(3n+2) h2::after{content:" ✩"}
 .card:nth-of-type(3n) h2::after{content:" ˚✧"}
-.sec::after{position:absolute;top:14px;right:16px;font:400 15px/1 var(--serif);color:var(--faint);opacity:.9}
-.sec:nth-child(1)::after{content:"☼ ˚"}
-.sec:nth-child(2)::after{content:"✶"}
-.sec:nth-child(3)::after{content:"⋆ ✷"}
-.sec:nth-child(4)::after{content:"☾ ⋆˚"}
-.sec:nth-child(5)::after{content:"⋆｡✩ ⋆⭒˚"}
-.sec.done::after{color:rgba(255,255,255,.95)}
+.sec b::after{font:400 14px/1 var(--serif);color:var(--faint);margin-left:6px;vertical-align:.9em;letter-spacing:.05em}
+.sec:nth-child(1) b::after{content:"☼˚"}
+.sec:nth-child(2) b::after{content:"✶"}
+.sec:nth-child(3) b::after{content:"⋆✷"}
+.sec:nth-child(4) b::after{content:"☾⋆"}
+.sec:nth-child(5) b::after{content:"⋆｡✩"}
+.sec.done b::after{color:rgba(255,255,255,.85)}
 .weekBtn small{white-space:nowrap}
-.eyebrow{letter-spacing:.01em}
 .note.tight::before{content:"⋆ ";color:var(--faint)}
+.moon-dark{fill:rgba(120,140,180,.28)}
+.moon-rim{fill:none;stroke:rgba(255,255,255,.7);stroke-width:.6}
+.orb.moon .orb-halo{fill:rgba(255,248,225,.35)}
+.orb.moon .orb-core{filter:drop-shadow(0 0 4px rgba(255,245,215,.8))}
