@@ -31,7 +31,7 @@
 
 ### 2. 앱 열기 (GitHub Pages)
 1. 이 저장소 **Settings → Pages → Branch: main / (root) → Save**
-2. 1–2분 뒤 `https://viviennepark.github.io/biorhytm-log/` 에서 열림
+2. 1–2분 뒤 `https://viviennepark.github.io/biorhythm-log/` 에서 열림
 
 ### 3. 휴대폰·iPad에서
 1. Safari로 위 주소 열기 → 공유 버튼 → **홈 화면에 추가**

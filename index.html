@@ -3,26 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>바이오리듬 기록</title>
-<meta name="theme-color" content="#d9eeff">
+<title>Biorhythm</title>
+<meta name="theme-color" content="#dcefff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="바이오리듬">
+<meta name="apple-mobile-web-app-title" content="Biorhythm">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
 <main id="app">
   <section id="home" class="view">
     <header class="top">
       <div class="grow">
-        <h1>오늘 기록</h1>
-        <p id="today" class="sub"></p>
+        <p id="today" class="eyebrow"></p>
+        <h1 id="hello">Good day</h1>
       </div>
-      <button id="gear" class="icon" aria-label="설정">⚙︎</button>
+      <button id="gear" class="icon" aria-label="Settings">⚙︎</button>
     </header>
     <div id="sections" class="grid"></div>
     <p id="queueNote" class="note" hidden></p>
@@ -30,31 +34,37 @@
 
   <section id="form" class="view" hidden>
     <header class="top">
-      <button id="back" class="icon" aria-label="뒤로">‹</button>
+      <button id="back" class="icon" aria-label="Back">‹</button>
       <div class="grow">
         <h1 id="formTitle"></h1>
-        <label class="sub datepick">날짜 <input id="date" type="date"></label>
+        <label class="eyebrow datepick">Date <input id="date" type="date"></label>
       </div>
     </header>
     <div id="fields"></div>
     <p id="formMsg" class="msg" role="alert"></p>
-    <button id="save" class="primary">저장</button>
+    <button id="save" class="primary">Save</button>
   </section>
 
   <section id="settings" class="view" hidden>
     <header class="top">
-      <button id="back2" class="icon" aria-label="뒤로">‹</button>
-      <h1 class="grow">설정</h1>
+      <button id="back2" class="icon" aria-label="Back">‹</button>
+      <h1 class="grow">Settings</h1>
     </header>
     <div class="card">
-      <label class="field"><span>Google 시트 연결 주소 (웹 앱 URL)</span>
+      <label class="field"><span>Google Sheet web app URL</span>
         <input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-      <label class="field"><span>비밀 키</span>
-        <input id="secret" type="text" placeholder="Apps Script에 적은 SECRET 값" autocomplete="off"></label>
-      <button id="saveSettings" class="primary">저장하고 연결 확인</button>
+      <label class="field"><span>Password</span>
+        <input id="secret" type="text" placeholder="The SECRET you set in Apps Script" autocomplete="off"></label>
+      <button id="saveSettings" class="primary">Save &amp; connect</button>
       <p id="setMsg" class="msg"></p>
     </div>
-    <p class="note">연결 정보는 이 기기에만 저장됩니다. 휴대폰과 iPad에서 각각 한 번씩 입력하세요.</p>
+    <div id="linkBox" class="card" hidden>
+      <h2>Connect another device</h2>
+      <p class="note tight">Send this link to your iPhone or iPad (AirDrop, Notes, or KakaoTalk to yourself) and open it there. It connects on its own. It holds your password, so keep it to yourself.</p>
+      <input id="link" type="text" readonly aria-label="Connect link">
+      <button id="copyLink" class="ghost" type="button">Copy link</button>
+    </div>
+    <p class="note">Connection details are stored only on this device.</p>
   </section>
 </main>
 <div id="toast" class="toast" hidden></div>
