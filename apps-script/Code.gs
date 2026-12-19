@@ -1,6 +1,7 @@
 /**
  * 바이오리듬 기록 앱 → Google 시트 연결 (Apps Script)
  *
+ * 버전 3 (12/19): 모든 '앱_' 탭을 읽어서 다른 기기에서도 전 기록 수정 가능
  * 버전 2 (12/19): '나의 한 주' 화면용 최근 기록 읽기 추가
  *
  * 설치: 기록 시트에서 [확장 프로그램] → [Apps Script] → 이 코드를 붙여넣기
@@ -44,7 +45,9 @@ function doGet(e) {
       st.getRange(2, 1, st.getLastRow() - 1, 3).getValues().forEach(v => opts.push({ kind: v[1], name: v[2] }));
     }
     // 나의 한 주 화면용: 최근 기록 (회차별 최대 240줄, 하루 최대 80줄)
-    const rows = { checkins: recent(ss, '앱_기록', 240), days: recent(ss, '앱_하루', 80) };
+    const rows = { checkins: recent(ss, '앱_기록', 240), days: recent(ss, '앱_하루', 80), tabs: {} };
+    // 앱_ 으로 시작하는 모든 탭 (수면·식사 등) → 다른 기기에서 고칠 때도 전에 적은 내용이 보이게
+    ss.getSheets().forEach(sh => { const n = sh.getName(); if (n.indexOf('앱_') === 0 && n !== '앱_설정') rows.tabs[n] = recent(ss, n, 240); });
     return out({ ok: true, ids: ids, options: opts, rows: rows });
   }
   return out({ ok: true, hello: 'biorhythm' });

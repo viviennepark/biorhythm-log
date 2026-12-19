@@ -2,7 +2,7 @@
 // ---------- 기본 목록 (설정 탭에서 추가한 항목은 시트에 저장돼 모든 기기에 보임) ----------
 const RATINGS = ['기분', '불안·긴장', '슬픔·우울', '짜증·예민', '활력', '집중력', '신체 컨디션'];
 const RATING_EN = ['Mood', 'Anxiety', 'Sadness', 'Irritability', 'Energy', 'Focus', 'Physical condition'];
-const PLACES = ['공릉동 집', '이촌동 집', '학교', '윈터스쿨', '이동 중', '기타'];
+const PLACES = ['공릉동 집', '이촌동 집', '학교', '윈터스쿨', '이동 중', '카페', '식당', '헬스장'];
 const MEALS = ['샐러드', '계란', '고기', '해산물', '한식', '이탈리안', '양식', '싸 온 도시락', '단백질 요거트', '오트·통곡물 빵', '과일', '빵·과자·단 것', '외식·배달', '걸렀음'];
 // Apple 건강 '마음 상태'처럼: 기분 점수에 맞는 감정 단어를 먼저 보여주고, 여러 개 고르기
 const EMO = {
@@ -28,7 +28,7 @@ const SECTIONS = [
 function spec(sec) {
   const mood = [['card', 'How you feel', [
     ...RATINGS.flatMap((r, i) => { const f = ['scale', r, RATING_EN[i], { min: 1, max: 7, req: true, ends: r === '기분' ? ['bad', 'great'] : r.match(/불안|슬픔|짜증/) ? ['none', 'severe'] : ['low', 'high'] }]; return r === '기분' ? [f, EMO_FIELD] : [f]; }),
-    ['chips', '장소', 'Where', { opts: PLACES, remember: true }],
+    ['chips', '장소', 'Where', { opts: PLACES, remember: true, kind: 'place' }],
   ]]];
   const memo = [['card', 'Note', [['text', '메모', '', { area: true, ph: 'Optional · one line is enough' }]]]];
   if (sec === '아침') return [...mood,
@@ -71,7 +71,7 @@ function spec(sec) {
       ['text', '스트레스 내용', '', { ph: 'What happened · optional' }],
       ['chips', '월경', 'Period', { opts: ['없음', '시작', '중', '마지막 날'] }],
       ['scale', '월경 증상(0–3)', 'Period symptoms', { min: 0, max: 3, ends: ['none', 'severe'] }],
-      ['chips', '오늘 자는 곳', 'Sleeping at', { opts: PLACES.filter(p => p.includes('집') || p === '윈터스쿨' || p === '기타'), remember: true }],
+      ['chips', '오늘 자는 곳', 'Sleeping at', { opts: PLACES.filter(p => p.includes('집') || p === '윈터스쿨'), remember: true, kind: 'place' }],
       ['scale', '내일 아침 기분 예상(1–7)', 'Tomorrow morning, I expect to feel', { min: 1, max: 7, ends: ['bad', 'great'] }],
     ]],
     ['card', 'One Line', [['text', '한 줄 메모', '', { area: true, ph: 'Optional' }]]],
@@ -102,7 +102,8 @@ const el = (tag, attrs = {}, kids = []) => {
 
 let cur = null;   // { sec, date, vals }
 let serverIds = new Set(LS.get('serverIds', []));
-let extraOpts = { meal: [], exercise: [], tag: [], ...LS.get('extraOpts', {}) };
+let extraOpts = { meal: [], exercise: [], tag: [], place: [], ...LS.get('extraOpts', {}) };
+let raw = LS.get('raw', {}); // 시트에서 받은 원래 줄 (id → 열 이름: 값)
 let hist = LS.get('hist', {}); // id → { date, sec, r: {기분..}, tags, memo, vals }
 
 function defaultDate(sec) {
@@ -151,8 +152,11 @@ function show(v) { for (const id of ['home', 'form', 'settings', 'week']) $(id).
 function openForm(sec, date) {
   date = date || defaultDate(sec);
   const draft = LS.get('draft.' + idOf(date, sec), null);
-  const vals = draft || (hist[idOf(date, sec)]?.vals ? { ...hist[idOf(date, sec)].vals } : null) || {};
-  if (!draft && !hist[idOf(date, sec)]?.vals) { // 기억해 둔 값 채우기 (장소, 취침·기상 시각 등)
+  const loc = hist[idOf(date, sec)], rw = raw[idOf(date, sec)];
+  const sheetNewer = rw && (!loc?.vals || String(rw['저장 시각'] || '') > String(loc.savedAt || ''));
+  const saved = sheetNewer ? valsFromSheet(sec, date) : loc?.vals ? { ...loc.vals } : null;
+  const vals = draft || saved || {};
+  if (!draft && !saved) { // 기억해 둔 값 채우기 (장소, 취침·기상 시각 등)
     walk(spec(sec), f => { if (f[3]?.remember) { const v = LS.get('last.' + f[1], null); if (v != null) vals[f[1]] = v; } if (f[3]?.now) vals[f[1]] = hm(new Date()); });
   }
   cur = { sec, date, vals };
@@ -237,7 +241,7 @@ function renderField(f) {
 function addButton(kind, rerender) {
   const b = el('button', { type: 'button', class: 'add', text: '+ Add' });
   b.addEventListener('click', () => {
-    const inp = el('input', { type: 'text', placeholder: kind === 'meal' ? 'e.g. 쌀국수' : 'e.g. 클라이밍', style: 'width:12em' });
+    const inp = el('input', { type: 'text', placeholder: { meal: 'e.g. 쌀국수', exercise: 'e.g. 클라이밍', place: 'e.g. 도서관', tag: 'e.g. 생일' }[kind] || '', style: 'width:12em' });
     const ok = el('button', { type: 'button', text: 'Add' });
     const add = () => {
       const name = inp.value.trim(); if (!name) return rerender();
@@ -281,7 +285,7 @@ function buildRecords() {
     ['전날 취침 시각', '잠드는 데 걸린 시간(분)', '기상 시각', '밤중에 깬 횟수', '수면의 질(1–7)', '전날 마지막 휴대폰 시각', '몸무게(kg)'].forEach(k => s[k] = vals[k] ?? '');
     s['어젯밤 야식'] = (vals['야식 종류'] || []).length ? '예' : '아니오';
     s['야식 종류'] = join(vals['야식 종류']);
-    recs.push({ tab: '앱_아침', id: idOf(date, '수면'), row: { ...s, ...stamp } });
+    if (Object.entries(s).some(([k, v]) => !['날짜', '요일', '어젯밤 야식'].includes(k) && v !== '' && v != null)) recs.push({ tab: '앱_아침', id: idOf(date, '수면'), row: { ...s, ...stamp } });
   }
   const meal = { 아침: '아침', 점심: '점심', 밤: '저녁' }[sec];
   if (meal && (vals.meal || []).length) {
@@ -304,7 +308,7 @@ function save() {
   LS.set('localIds', [...new Set([...ids, id])].slice(-200));
   try { localStorage.removeItem('bio.draft.' + id); } catch {}
   const r = {}; RATINGS.forEach(k => { if (cur.vals[k] != null) r[k] = cur.vals[k]; });
-  hist[id] = { date: cur.date, sec: cur.sec, r, tags: cur.vals['태그'] || [], memo: cur.vals['메모'] || cur.vals['한 줄 메모'] || '', at: hm(new Date()), vals: cur.vals };
+  hist[id] = { date: cur.date, sec: cur.sec, r, tags: cur.vals['태그'] || [], memo: cur.vals['메모'] || cur.vals['한 줄 메모'] || '', at: hm(new Date()), savedAt: `${ymd(new Date())} ${hm(new Date())}`, vals: cur.vals };
   saveHist();
   enqueue(recs);
   toast('Saved ✓');
@@ -345,7 +349,7 @@ async function pull() {
     const j = await res.json();
     if (!j.ok) return j;
     serverIds = new Set(j.ids); LS.set('serverIds', j.ids);
-    const ex = { meal: [], exercise: [], tag: [] };
+    const ex = { meal: [], exercise: [], tag: [], place: [] };
     const dirRow = (j.options || []).filter(o => o.kind === 'direction').pop();
     if (dirRow && !LS.get('queue', []).some(r => r.id === 'direction')) LS.set('direction', String(dirRow.name || ''));
     for (const o of j.options || []) if (ex[o.kind] && o.name) ex[o.kind].push(String(o.name));
@@ -410,6 +414,25 @@ window.addEventListener('online', flush);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); flush(); if (!$('home').hidden) renderHome(); } });
 
 // ---------- 기록 모음 (이 기기 + 시트) ----------
+// 이 기기에 저장된 입력값이 없을 때, 시트의 줄로 입력 화면을 다시 채우기
+function valsFromSheet(sec, date) {
+  const src = { ...(raw[idOf(date, '수면')] && sec === '아침' ? raw[idOf(date, '수면')] : {}), ...(raw[idOf(date, sec)] || {}) };
+  if (!raw[idOf(date, sec)]) return null;
+  const split = v => String(v || '').split(',').map(t => t.trim()).filter(Boolean);
+  const vals = {};
+  walk(spec(sec), f => {
+    const [type, id, , o = {}] = f; const v = src[id];
+    if (v === undefined || v === '') return;
+    if (type === 'scale' || type === 'num') { const n = Number(v); if (!isNaN(n)) vals[id] = n; }
+    else if (type === 'chips' || type === 'emo') vals[id] = o.multi || type === 'emo' ? split(v) : String(v);
+    else if (type === 'ex') { const ex = {}; for (const part of split(v)) { const m = part.match(/^(.*?)\s*(\d+)\s*분$/); if (m) ex[m[1]] = Number(m[2]); } vals[id] = ex; }
+    else vals[id] = String(v);
+  });
+  const meal = { 아침: '아침', 점심: '점심', 밤: '저녁' }[sec];
+  const mr = meal && raw[idOf(date, '식사_' + meal)];
+  if (mr) { vals.meal = split(mr['먹은 것']); if (sec === '밤' && mr['시각']) vals.mealTime = String(mr['시각']); }
+  return vals;
+}
 function saveHist() {
   const keys = Object.keys(hist).sort();
   if (keys.length > 600) for (const k of keys.slice(0, keys.length - 600)) delete hist[k];
@@ -417,6 +440,10 @@ function saveHist() {
 }
 function mergeRows(rows) {
   if (!rows) return;
+  const pend = new Set(LS.get('queue', []).map(r => r.id));
+  for (const list of [rows.checkins, rows.days, ...Object.values(rows.tabs || {})]) for (const row of list || []) { const id = String(row.id || ''); if (id && !pend.has(id)) raw[id] = row; }
+  const rk = Object.keys(raw).sort(); if (rk.length > 900) for (const k of rk.slice(0, rk.length - 900)) delete raw[k];
+  LS.set('raw', raw);
   const pending = new Set(LS.get('queue', []).map(r => r.id));
   const num = v => (v === '' || v == null || isNaN(Number(v)) ? undefined : Number(v));
   for (const row of rows.checkins || []) {
@@ -440,36 +467,51 @@ const SLOT_EN = { 아침: 'Morning', 점심: 'Lunch', 오후: 'Afternoon', 밤: 
 const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
 
-// ---------- 오늘: 해가 지나가는 길 ----------
+// ---------- 오늘: 하루를 나는 비행 경로 (Focus Flight 느낌) ----------
+const SLOT_TIME = { 아침: '07:00', 점심: '12:30', 오후: '16:30', 밤: '22:30' };
 function renderToday() {
   const date = ymd(new Date());
   const done = doneIds();
-  const g = guessSection();
-  const svg = svgEl('svg', { viewBox: '0 0 320 150', class: 'arc', role: 'img' });
+  const W = 360, H = 162, cx = W / 2, cy = 150, R = 120;
+  const t2a = hhmm => { const [h, m] = hhmm.split(':').map(Number); const f = Math.min(1, Math.max(0, (h + m / 60 - 6) / 18)); return Math.PI * (170 - 160 * f) / 180; };
+  const pt = a => [cx + R * Math.cos(a), cy - R * Math.sin(a)];
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'arc', role: 'img', 'aria-label': 'Today' });
   const defs = svgEl('defs', {});
-  const grad = svgEl('radialGradient', { id: 'sun', cx: '40%', cy: '35%', r: '70%' });
-  grad.append(svgEl('stop', { offset: '0%', 'stop-color': '#fff6dc' }), svgEl('stop', { offset: '60%', 'stop-color': '#f6d58e' }), svgEl('stop', { offset: '100%', 'stop-color': '#eeb56a' }));
-  defs.append(grad); svg.append(defs);
-  svg.append(svgEl('path', { d: 'M 22 132 A 138 138 0 0 1 298 132', class: 'arc-track' }));
-  const angles = [162, 118, 62, 18];
+  const sky = svgEl('linearGradient', { id: 'skyg', x1: 0, y1: 0, x2: 1, y2: 0 });
+  sky.append(svgEl('stop', { offset: '0%', 'stop-color': '#9fd0f5' }), svgEl('stop', { offset: '55%', 'stop-color': '#6fa9e0' }), svgEl('stop', { offset: '100%', 'stop-color': '#3d5f9e' }));
+  defs.append(sky); svg.append(defs);
+  const [x0, y0] = pt(t2a('06:00')), [x1, y1] = pt(t2a('24:00'));
+  svg.append(svgEl('line', { x1: 24, y1: cy, x2: W - 24, y2: cy, class: 'horizon' }));
+  svg.append(svgEl('path', { d: `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`, class: 'route' }));
+  const now = new Date(), nowA = t2a(hm(now)), [nx, ny] = pt(nowA);
+  svg.append(svgEl('path', { d: `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${nx} ${ny}`, class: 'flown' }));
   let n = 0;
-  SLOTS.forEach((sec, i) => {
-    const a = angles[i] * Math.PI / 180, x = 160 + 138 * Math.cos(a), y = 132 - 138 * Math.sin(a);
+  SLOTS.forEach(sec => {
+    const [x, y] = pt(t2a(SLOT_TIME[sec]));
     const isDone = done.has(idOf(sec === '밤' ? defaultDate('밤') : date, sec));
     if (isDone) n++;
-    const gEl = svgEl('g', { class: 'station' + (isDone ? ' done' : '') + (sec === g && !isDone ? ' now' : ''), tabindex: 0, role: 'button', 'aria-label': SLOT_EN[sec] });
-    if (isDone) gEl.append(svgEl('circle', { cx: x, cy: y, r: 20, class: 'glow' }));
-    gEl.append(svgEl('circle', { cx: x, cy: y, r: 11, class: 'dot', fill: isDone ? 'url(#sun)' : '' }));
-    const t = svgEl('text', { x, y: y + (i === 0 || i === 3 ? -20 : 30), class: 'slab', 'text-anchor': 'middle' }); t.textContent = SLOT_EN[sec];
-    gEl.append(t);
-    gEl.addEventListener('click', () => openForm(sec));
-    gEl.addEventListener('keydown', e => { if (e.key === 'Enter') openForm(sec); });
-    svg.append(gEl);
+    const g = svgEl('g', { class: 'station' + (isDone ? ' done' : ''), tabindex: 0, role: 'button', 'aria-label': `${SLOT_EN[sec]} ${isDone ? 'logged' : 'not logged'}` });
+    g.append(svgEl('circle', { cx: x, cy: y, r: 7.5, class: 'dot' }));
+    if (isDone) g.append(svgEl('path', { d: `M ${x - 3.2} ${y + .2} l 2.2 2.3 l 4.2 -4.6`, class: 'tick' }));
+    const side = y > cy - 70; // 양 끝 정류장은 점 아래, 위쪽 정류장은 점 위에 이름
+    const ty = side ? y + 23 : y - 28;
+    const t = svgEl('text', { x, y: ty, class: 'slab', 'text-anchor': 'middle' }); t.textContent = SLOT_EN[sec];
+    const tt = svgEl('text', { x, y: ty + 13, class: 'stime', 'text-anchor': 'middle' }); tt.textContent = SLOT_TIME[sec];
+    g.append(t, tt);
+    g.addEventListener('click', () => openForm(sec));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter') openForm(sec); });
+    svg.append(g);
   });
-  const big = svgEl('text', { x: 160, y: 104, class: 'arc-big', 'text-anchor': 'middle' }); big.textContent = `${n} of 4`;
+  // 비행기: 지금 시각의 위치, 진행 방향으로 회전
+  const rot = -(nowA * 180 / Math.PI) + 90 - 90;
+  const plane = svgEl('g', { transform: `translate(${nx} ${ny}) rotate(${(90 - nowA * 180 / Math.PI)})`, class: 'plane' });
+  plane.append(svgEl('circle', { r: 13, class: 'plane-halo' }));
+  plane.append(svgEl('path', { d: 'M7 0 L-4 -1.1 L-6 -6 L-8 -6 L-6.6 -1 L-9.5 -.7 L-10.6 -2.8 L-11.8 -2.8 L-11.2 0 L-11.8 2.8 L-10.6 2.8 L-9.5 .7 L-6.6 1 L-8 6 L-6 6 L-4 1.1 Z', class: 'plane-body' }));
+  if (rot === rot) svg.append(plane);
+  const big = svgEl('text', { x: cx, y: cy - 46, class: 'arc-big', 'text-anchor': 'middle' }); big.textContent = `${n} of 4`;
   const dayDone = done.has(idOf(defaultDate('하루'), '하루'));
-  const small = svgEl('text', { x: 160, y: 128, class: 'arc-small', 'text-anchor': 'middle' });
-  small.textContent = n === 4 && dayDone ? 'a complete day ✦' : dayDone ? 'whole day logged ✓' : 'check-ins today';
+  const small = svgEl('text', { x: cx, y: cy - 24, class: 'arc-small', 'text-anchor': 'middle' });
+  small.textContent = n === 4 && dayDone ? 'a complete day ✦' : dayDone ? 'whole day logged' : 'check-ins today';
   svg.append(big, small);
   $('todayArc').replaceChildren(svg);
 }

@@ -7,7 +7,7 @@
   --edge:rgba(255,255,255,.85); --line:rgba(120,165,205,.28);
   --pick:#6fb3ea; --pick2:#4e98d6; --pickInk:#fff; --pearl:#fbfdff;
   --shadow:0 1px 1px rgba(30,70,110,.04),0 10px 30px rgba(40,90,140,.10),0 30px 60px -20px rgba(40,90,140,.18);
-  --script:"Playfair Display","Didot","Bodoni 72",Georgia,serif;
+  --script:"Cormorant Garamond","Didot",Georgia,serif;
   --serif:"Cormorant Garamond","Didot",Georgia,serif;
   --sans:"Jost",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
 }
@@ -172,3 +172,55 @@ body,.scale button,select,.lab small,.eyebrow{font-variant-numeric:lining-nums t
 .direction{display:block;margin:12px 0 0;padding:0;border:0;background:none;text-align:left;font:italic 500 18px/1.4 var(--serif);color:var(--ink);max-width:34em}
 .direction.empty{font-size:15px;color:var(--soft)}
 .chips.emo button{font:italic 500 16px/1 var(--serif)}
+
+/* ===== round 2: Cormorant titles, floating liquid glass, flight path ===== */
+h1{font:500 clamp(46px,12vw,62px)/1 var(--script);letter-spacing:-.01em}
+.sec b{font:500 34px/1 var(--script);letter-spacing:-.005em}
+.card h2{font:500 30px/1.05 var(--script);letter-spacing:-.005em}
+.weekBtn span{font:500 30px/1 var(--script)}
+.stat b{font:500 46px/1 var(--script)}
+
+/* more colour behind the glass so it reads as glass */
+.aura i:nth-child(1){background:radial-gradient(circle,#ffffff 0%,transparent 62%)}
+.aura i:nth-child(2){background:radial-gradient(circle,#8cc4f4 0%,transparent 62%);opacity:.85}
+.aura i:nth-child(3){background:radial-gradient(circle,#d9d2fb 0%,transparent 62%);opacity:.7}
+
+/* floating liquid glass: clear body, strong blur, bright rim, soft lifted shadow */
+.icon,.sec,.card,.weekBtn,.toast{
+  background:linear-gradient(155deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.26) 48%,rgba(255,255,255,.40) 100%);
+  border:1px solid rgba(255,255,255,.75);
+  -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 0 .5px rgba(255,255,255,.25),
+    0 2px 6px -2px rgba(30,70,120,.10),0 22px 44px -18px rgba(30,80,140,.32)}
+.sec{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.sec:active{transform:scale(.965) translateY(1px)}
+.sec::before{background:radial-gradient(120% 70% at 15% 0%,rgba(255,255,255,.7),rgba(255,255,255,0) 55%)}
+.sec.done{background:linear-gradient(155deg,rgba(132,192,240,.80),rgba(80,145,210,.62));border-color:rgba(255,255,255,.7)}
+.scale button,.chips button,select,.ghost,input[type=time],input[type=date],input[type=number],input[type=text],input[type=url],textarea{
+  background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 3px rgba(30,70,120,.06)}
+.primary{background:linear-gradient(160deg,rgba(130,195,245,.95),rgba(70,140,210,.92));border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 18px 34px -14px rgba(50,120,190,.75);font:600 26px/1 var(--script)}
+@media (prefers-color-scheme:dark){
+  .icon,.sec,.card,.weekBtn,.toast{background:linear-gradient(155deg,rgba(60,95,140,.50),rgba(25,45,75,.42));border-color:rgba(170,210,250,.22);
+    box-shadow:inset 0 1px 0 rgba(200,230,255,.25),0 22px 44px -18px rgba(0,0,0,.6)}
+  .scale button,.chips button,select,.ghost,input[type=time],input[type=date],input[type=number],input[type=text],input[type=url],textarea{background:rgba(40,70,105,.5);border-color:rgba(170,210,250,.18);box-shadow:none}
+  .sec::before{background:radial-gradient(120% 70% at 15% 0%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%)}
+}
+
+/* today: flight path across the day */
+.arcCard{padding:14px 12px 6px;overflow:hidden}
+.arc{width:100%;height:auto;display:block}
+.horizon{stroke:rgba(80,130,180,.25);stroke-width:1}
+.route{fill:none;stroke:rgba(80,130,180,.35);stroke-width:1.4;stroke-dasharray:1.5 6;stroke-linecap:round}
+.flown{fill:none;stroke:url(#skyg);stroke-width:2.4;stroke-linecap:round}
+.station .dot{fill:rgba(255,255,255,.9);stroke:rgba(80,130,180,.45);stroke-width:1.2;stroke-opacity:1}
+.station.done .dot{fill:#5d9be0;stroke:#fff;stroke-width:1.5}
+.station .tick{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.station .glow{display:none}
+.slab{font:500 14px var(--script);fill:var(--ink)}
+.stime{font:500 10.5px var(--sans);fill:var(--faint);letter-spacing:.06em}
+.plane-halo{fill:rgba(255,255,255,.75);stroke:rgba(255,255,255,.95);filter:drop-shadow(0 3px 6px rgba(40,90,150,.35))}
+.plane-body{fill:#2f5f9e}
+.arc-big{font:500 40px var(--script);fill:var(--ink)}
+.arc-small{font:italic 500 14px var(--serif);fill:var(--soft)}
+@media (prefers-color-scheme:dark){.plane-halo{fill:rgba(40,70,110,.8);stroke:rgba(170,210,250,.4)}.plane-body{fill:#cfe6ff}.station .dot{fill:rgba(30,55,85,.9)}}
