@@ -1,6 +1,8 @@
 /**
  * 바이오리듬 기록 앱 → Google 시트 연결 (Apps Script)
  *
+ * 버전 2 (12/19): '나의 한 주' 화면용 최근 기록 읽기 추가
+ *
  * 설치: 기록 시트에서 [확장 프로그램] → [Apps Script] → 이 코드를 붙여넣기
  *       → SECRET 값을 나만 아는 문장으로 바꾸기 → [배포] → [새 배포]
  *       → 유형: 웹 앱 / 실행: 나 / 액세스: 모든 사용자 → 배포 → 웹 앱 URL 복사
@@ -41,9 +43,20 @@ function doGet(e) {
     if (st && st.getLastRow() > 1) {
       st.getRange(2, 1, st.getLastRow() - 1, 3).getValues().forEach(v => opts.push({ kind: v[1], name: v[2] }));
     }
-    return out({ ok: true, ids: ids, options: opts });
+    // 나의 한 주 화면용: 최근 기록 (회차별 최대 240줄, 하루 최대 80줄)
+    const rows = { checkins: recent(ss, '앱_기록', 240), days: recent(ss, '앱_하루', 80) };
+    return out({ ok: true, ids: ids, options: opts, rows: rows });
   }
   return out({ ok: true, hello: 'biorhythm' });
+}
+
+function recent(ss, name, n) {
+  const sh = ss.getSheetByName(name);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  const k = Math.min(n, sh.getLastRow() - 1);
+  return sh.getRange(sh.getLastRow() - k + 1, 1, k, headers.length).getDisplayValues()
+    .map(r => { const o = {}; headers.forEach((h, i) => o[h] = r[i]); return o; });
 }
 
 function upsert(tabName, id, row) {

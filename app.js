@@ -4,6 +4,7 @@ const RATINGS = ['기분', '불안·긴장', '슬픔·우울', '짜증·예민',
 const RATING_EN = ['Mood', 'Anxiety', 'Sadness', 'Irritability', 'Energy', 'Focus', 'Body'];
 const PLACES = ['공릉동 집', '이촌동 집', '학교', '윈터스쿨', '이동 중', '기타'];
 const MEALS = ['샐러드', '계란', '고기', '해산물', '한식', '이탈리안', '양식', '싸 온 도시락', '단백질 요거트', '오트·통곡물 빵', '과일', '빵·과자·단 것', '외식·배달', '걸렀음'];
+const TAGS = ['시험', '수행·발표', '여행', '이동', '아픔', '잠 부족', '늦잠', '가족 시간', '친구', '윈터스쿨', '특별한 일'];
 const EXERCISES = ['필라테스', '헬스(근력)', '홈트', '러닝', '걷기·산책', '스트레칭', '요가', '수영', '자전거'];
 
 const MINUTES = Array.from({ length: 36 }, (_, i) => (i + 1) * 5); // 5분–3시간, iPhone·iPad에서는 휠로 열림
@@ -44,6 +45,7 @@ function spec(sec) {
     ['card', 'Dinner', [['chips', 'meal', 'What you ate', { opts: MEALS, multi: true, kind: 'meal' }], ['time', 'mealTime', 'Dinner time', {}]]],
     ...memo];
   return [ // 하루 전체
+    ['card', 'Day Tags', [['chips', '태그', 'What shaped today?', { opts: TAGS, multi: true, kind: 'tag' }]]],
     ['card', 'Exercise', [['ex', '운동', 'Pick everything you did, then set the time', {}]]],
     ['card', 'Food & Drink', [
       ['num', '카페인(잔)', 'Caffeine (cups)', { quick: [0, 1, 2, 3] }],
@@ -92,7 +94,8 @@ const el = (tag, attrs = {}, kids = []) => {
 
 let cur = null;   // { sec, date, vals }
 let serverIds = new Set(LS.get('serverIds', []));
-let extraOpts = LS.get('extraOpts', { meal: [], exercise: [] });
+let extraOpts = { meal: [], exercise: [], tag: [], ...LS.get('extraOpts', {}) };
+let hist = LS.get('hist', {}); // id → { date, sec, r: {기분..}, tags, memo, vals }
 
 function defaultDate(sec) {
   const n = new Date();
@@ -127,17 +130,18 @@ function renderHome() {
   $('queueNote').hidden = !q.length && !!LS.get('url', '');
   $('queueNote').textContent = !LS.get('url', '') ? 'Connect your Google Sheet in Settings. Until then, entries stay on this device.'
     : `${q.length} waiting to sync · sends automatically when you're online`;
+  renderToday();
   show('home');
 }
 
-function show(v) { for (const id of ['home', 'form', 'settings']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
+function show(v) { for (const id of ['home', 'form', 'settings', 'week']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
 
 // ---------- 입력 화면 ----------
 function openForm(sec, date) {
   date = date || defaultDate(sec);
   const draft = LS.get('draft.' + idOf(date, sec), null);
-  const vals = draft || {};
-  if (!draft) { // 기억해 둔 값 채우기 (장소, 취침·기상 시각 등)
+  const vals = draft || (hist[idOf(date, sec)]?.vals ? { ...hist[idOf(date, sec)].vals } : null) || {};
+  if (!draft && !hist[idOf(date, sec)]?.vals) { // 기억해 둔 값 채우기 (장소, 취침·기상 시각 등)
     walk(spec(sec), f => { if (f[3]?.remember) { const v = LS.get('last.' + f[1], null); if (v != null) vals[f[1]] = v; } if (f[3]?.now) vals[f[1]] = hm(new Date()); });
   }
   cur = { sec, date, vals };
@@ -233,7 +237,7 @@ function buildRecords() {
   if (sec === '하루') {
     const ex = vals['운동'] || {};
     const row = { ...base };
-    walk(spec(sec), f => { if (f[1] !== '운동') row[f[1]] = vals[f[1]] ?? ''; });
+    walk(spec(sec), f => { if (f[1] !== '운동') row[f[1]] = Array.isArray(vals[f[1]]) ? vals[f[1]].join(', ') : vals[f[1]] ?? ''; });
     row['운동'] = Object.entries(ex).map(([k, m]) => `${k} ${m}분`).join(', ');
     row['운동 시간 합계(분)'] = Object.values(ex).reduce((a, b) => a + b, 0) || '';
     recs.push({ tab: '앱_하루', id: idOf(date, '하루'), row: { ...row, ...stamp } });
@@ -271,6 +275,9 @@ function save() {
   const id = idOf(cur.date, cur.sec);
   LS.set('localIds', [...new Set([...ids, id])].slice(-200));
   try { localStorage.removeItem('bio.draft.' + id); } catch {}
+  const r = {}; RATINGS.forEach(k => { if (cur.vals[k] != null) r[k] = cur.vals[k]; });
+  hist[id] = { date: cur.date, sec: cur.sec, r, tags: cur.vals['태그'] || [], memo: cur.vals['메모'] || cur.vals['한 줄 메모'] || '', at: hm(new Date()), vals: cur.vals };
+  saveHist();
   enqueue(recs);
   toast('Saved ✓');
   renderHome();
@@ -310,11 +317,13 @@ async function pull() {
     const j = await res.json();
     if (!j.ok) return j;
     serverIds = new Set(j.ids); LS.set('serverIds', j.ids);
-    const ex = { meal: [], exercise: [] };
+    const ex = { meal: [], exercise: [], tag: [] };
     for (const o of j.options || []) if (ex[o.kind] && o.name) ex[o.kind].push(String(o.name));
     for (const k of Object.keys(ex)) extraOpts[k] = [...new Set([...(extraOpts[k] || []), ...ex[k]])];
     LS.set('extraOpts', extraOpts);
+    mergeRows(j.rows);
     if (!$('home').hidden) renderHome();
+    if (!$('week').hidden) renderWeek();
     return j;
   } catch (e) { return { ok: false, error: String(e) }; }
 }
@@ -362,6 +371,152 @@ $('save').addEventListener('click', save);
 $('date').addEventListener('change', e => { const v = cur.vals; cur.date = e.target.value; cur.vals = v; LS.set('draft.' + idOf(cur.date, cur.sec), v); });
 window.addEventListener('online', flush);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); flush(); if (!$('home').hidden) renderHome(); } });
+
+// ---------- 기록 모음 (이 기기 + 시트) ----------
+function saveHist() {
+  const keys = Object.keys(hist).sort();
+  if (keys.length > 600) for (const k of keys.slice(0, keys.length - 600)) delete hist[k];
+  LS.set('hist', hist);
+}
+function mergeRows(rows) {
+  if (!rows) return;
+  const pending = new Set(LS.get('queue', []).map(r => r.id));
+  const num = v => (v === '' || v == null || isNaN(Number(v)) ? undefined : Number(v));
+  for (const row of rows.checkins || []) {
+    const id = String(row.id || ''); if (!id || pending.has(id)) continue;
+    const r = {}; RATINGS.forEach(k => { const v = num(row[k]); if (v != null) r[k] = v; });
+    hist[id] = { ...(hist[id] || {}), date: String(row['날짜']), sec: String(row['회차']), r, memo: String(row['메모'] || ''), at: String(row['기록 시각'] || '') };
+  }
+  for (const row of rows.days || []) {
+    const id = String(row.id || ''); if (!id || pending.has(id)) continue;
+    const tags = String(row['태그'] || '').split(',').map(t => t.trim()).filter(Boolean);
+    hist[id] = { ...(hist[id] || {}), date: String(row['날짜']), sec: '하루', r: {}, tags, memo: String(row['한 줄 메모'] || '') };
+  }
+  saveHist();
+}
+
+// 기분 1–7 → 색 (낮음: 차분한 보라회색 · 중간: 연하늘 · 높음: 햇살 금색)
+const MOOD_COLORS = ['#6f6f9e', '#8b95c9', '#a9bde6', '#c9def4', '#a8dcef', '#f2d896', '#f0b979'];
+const moodColor = v => MOOD_COLORS[Math.max(1, Math.min(7, Math.round(v))) - 1];
+const SLOTS = ['아침', '점심', '오후', '밤'];
+const SLOT_EN = { 아침: 'Morning', 점심: 'Lunch', 오후: 'Afternoon', 밤: 'Night' };
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+
+// ---------- 오늘: 해가 지나가는 길 ----------
+function renderToday() {
+  const date = ymd(new Date());
+  const done = doneIds();
+  const g = guessSection();
+  const svg = svgEl('svg', { viewBox: '0 0 320 150', class: 'arc', role: 'img' });
+  const defs = svgEl('defs', {});
+  const grad = svgEl('radialGradient', { id: 'sun', cx: '40%', cy: '35%', r: '70%' });
+  grad.append(svgEl('stop', { offset: '0%', 'stop-color': '#fff6dc' }), svgEl('stop', { offset: '60%', 'stop-color': '#f6d58e' }), svgEl('stop', { offset: '100%', 'stop-color': '#eeb56a' }));
+  defs.append(grad); svg.append(defs);
+  svg.append(svgEl('path', { d: 'M 22 132 A 138 138 0 0 1 298 132', class: 'arc-track' }));
+  const angles = [162, 118, 62, 18];
+  let n = 0;
+  SLOTS.forEach((sec, i) => {
+    const a = angles[i] * Math.PI / 180, x = 160 + 138 * Math.cos(a), y = 132 - 138 * Math.sin(a);
+    const isDone = done.has(idOf(sec === '밤' ? defaultDate('밤') : date, sec));
+    if (isDone) n++;
+    const gEl = svgEl('g', { class: 'station' + (isDone ? ' done' : '') + (sec === g && !isDone ? ' now' : ''), tabindex: 0, role: 'button', 'aria-label': SLOT_EN[sec] });
+    if (isDone) gEl.append(svgEl('circle', { cx: x, cy: y, r: 20, class: 'glow' }));
+    gEl.append(svgEl('circle', { cx: x, cy: y, r: 11, class: 'dot', fill: isDone ? 'url(#sun)' : '' }));
+    const t = svgEl('text', { x, y: y + (i === 0 || i === 3 ? -20 : 30), class: 'slab', 'text-anchor': 'middle' }); t.textContent = SLOT_EN[sec];
+    gEl.append(t);
+    gEl.addEventListener('click', () => openForm(sec));
+    gEl.addEventListener('keydown', e => { if (e.key === 'Enter') openForm(sec); });
+    svg.append(gEl);
+  });
+  const big = svgEl('text', { x: 160, y: 104, class: 'arc-big', 'text-anchor': 'middle' }); big.textContent = `${n} of 4`;
+  const dayDone = done.has(idOf(defaultDate('하루'), '하루'));
+  const small = svgEl('text', { x: 160, y: 128, class: 'arc-small', 'text-anchor': 'middle' });
+  small.textContent = n === 4 && dayDone ? 'a complete day ✦' : dayDone ? 'whole day logged ✓' : 'check-ins today';
+  svg.append(big, small);
+  $('todayArc').replaceChildren(svg);
+}
+
+// ---------- 나의 한 주 ----------
+let weekOffset = 0;
+function weekStart(off) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + off * 7); return d; }
+function weekDays(off) { const s = weekStart(off); return Array.from({ length: 7 }, (_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return ymd(d); }); }
+function entriesFor(days) { const set = new Set(days); return Object.entries(hist).filter(([, h]) => set.has(h.date)).map(([id, h]) => ({ id, ...h })); }
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const f1 = v => v == null ? '–' : v.toFixed(1);
+
+function renderWeek() {
+  const days = weekDays(weekOffset), prev = weekDays(weekOffset - 1);
+  const es = entriesFor(days), ps = entriesFor(prev);
+  const fmt = d => parseYmd(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  $('weekRange').textContent = weekOffset === 0 ? `This week · ${fmt(days[0])} – ${fmt(days[6])}` : `${fmt(days[0])} – ${fmt(days[6])}`;
+  $('nextWeek').disabled = weekOffset >= 0;
+  const checks = es.filter(e => e.sec !== '하루' && e.r && e.r['기분'] != null);
+
+  // 기분 지도: 7일 × 4회차
+  const map = el('div', { class: 'moodmap' });
+  map.append(el('span'), ...days.map(d => el('span', { class: 'mm-day', text: 'MTWTFSS'[(parseYmd(d).getDay() + 6) % 7] + ' ' + parseYmd(d).getDate() })));
+  const today = ymd(new Date());
+  for (const sec of SLOTS) {
+    map.append(el('span', { class: 'mm-slot', text: SLOT_EN[sec] }));
+    for (const d of days) {
+      const h = hist[idOf(d, sec)];
+      const v = h?.r?.['기분'];
+      const cell = el('button', { type: 'button', class: 'mm-cell' + (v == null ? ' empty' : '') + (d > today ? ' future' : ''), 'aria-label': `${d} ${SLOT_EN[sec]} ${v == null ? 'no entry' : 'mood ' + v}` });
+      if (v != null) { cell.style.background = moodColor(v); cell.textContent = v; }
+      if (d <= today) cell.addEventListener('click', () => openForm(sec, d));
+      map.append(cell);
+    }
+  }
+  const tagRow = el('div', { class: 'mm-tags' }, [el('span'), ...days.map(d => { const t = hist[idOf(d, '하루')]?.tags || []; return el('span', { class: 'mm-tag', title: t.join(', '), text: t.length ? t.slice(0, 2).join('\n') : '' }); })]);
+  $('wMap').replaceChildren(map, tagRow, el('div', { class: 'legend' }, [el('span', { text: 'low' }), el('i', { style: `background:linear-gradient(90deg,${MOOD_COLORS.join(',')})` }), el('span', { text: 'high' })]));
+
+  // 평균
+  const stat = (k, label) => {
+    const a = avg(checks.map(e => e.r[k]).filter(v => v != null));
+    const b = avg(ps.filter(e => e.r?.[k] != null).map(e => e.r[k]));
+    const d = a != null && b != null ? a - b : null;
+    return el('div', { class: 'stat' }, [el('b', { text: f1(a) }), el('span', { text: label }), el('small', { text: d == null ? 'no data last week' : (Math.abs(d) < 0.05 ? 'same as last week' : `${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)} vs last week`) })]);
+  };
+  $('wStats').replaceChildren(stat('기분', 'Mood'), stat('활력', 'Energy'), stat('집중력', 'Focus'));
+
+  // 시간대별
+  $('wSlots').replaceChildren(...SLOTS.map(sec => {
+    const a = avg(checks.filter(e => e.sec === sec).map(e => e.r['기분']));
+    return el('div', { class: 'bar' }, [el('span', { text: SLOT_EN[sec] }), el('div', { class: 'track' }, [a == null ? null : el('i', { style: `width:${(a / 7) * 100}%;background:${moodColor(a)}` })]), el('b', { text: f1(a) })]);
+  }));
+
+  // 기록 횟수
+  const past = days.filter(d => d <= today).length;
+  const nDay = es.filter(e => e.sec === '하루').length;
+  $('wCount').replaceChildren(el('div', { class: 'stat' }, [el('b', { text: `${checks.length}` }), el('span', { text: `of ${past * 4} check-ins` })]), el('div', { class: 'stat' }, [el('b', { text: `${nDay}` }), el('span', { text: `of ${past} whole days` })]));
+
+  // 태그
+  const tagMood = {};
+  for (const d of days) for (const t of hist[idOf(d, '하루')]?.tags || []) {
+    const ms = SLOTS.map(s => hist[idOf(d, s)]?.r?.['기분']).filter(v => v != null);
+    (tagMood[t] = tagMood[t] || []).push(...ms);
+  }
+  const tags = Object.entries(tagMood);
+  $('wTags').replaceChildren(...(tags.length ? tags.map(([t, ms]) => el('div', { class: 'bar' }, [el('span', { text: t }), el('div', { class: 'track' }, [ms.length ? el('i', { style: `width:${(avg(ms) / 7) * 100}%;background:${moodColor(avg(ms))}` }) : null]), el('b', { text: f1(avg(ms)) })])) : [el('p', { class: 'note tight', text: 'Tag your days in The Whole Day to see how they shape your mood.' })]));
+
+  // 기록
+  const list = es.slice().sort((a, b) => (b.date + (SLOTS.indexOf(b.sec) + 1)).localeCompare(a.date + (SLOTS.indexOf(a.sec) + 1)));
+  $('wHist').replaceChildren(...(list.length ? list.map(e => {
+    const dd = parseYmd(e.date).toLocaleDateString('en-US', { weekday: 'short' });
+    const label = e.sec === '하루' ? 'Whole day' : SLOT_EN[e.sec] || e.sec;
+    const nums = e.sec === '하루' ? (e.tags || []).join(' · ') : ['기분', '활력', '집중력'].map((k, i) => `${['Mood', 'Energy', 'Focus'][i]} ${e.r?.[k] ?? '–'}`).join('  ');
+    return el('button', { type: 'button', class: 'hrow', on: { click: () => openForm(e.sec, e.date) } }, [
+      el('i', { class: 'hdot', style: e.r?.['기분'] != null ? `background:${moodColor(e.r['기분'])}` : '' }),
+      el('div', {}, [el('b', { text: `${dd} · ${label}` }), el('span', { text: nums }), e.memo ? el('em', { text: e.memo }) : null]),
+    ]);
+  }) : [el('p', { class: 'note tight', text: 'No entries this week yet.' })]));
+  show('week');
+}
+$('weekBtn').addEventListener('click', () => { weekOffset = 0; renderWeek(); });
+$('back3').addEventListener('click', renderHome);
+$('prevWeek').addEventListener('click', () => { weekOffset--; renderWeek(); });
+$('nextWeek').addEventListener('click', () => { if (weekOffset < 0) { weekOffset++; renderWeek(); } });
 
 renderHome();
 pull().then(flush);

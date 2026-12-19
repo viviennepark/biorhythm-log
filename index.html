@@ -28,7 +28,9 @@
       </div>
       <button id="gear" class="icon" aria-label="Settings">⚙︎</button>
     </header>
+    <div id="todayArc" class="card arcCard"></div>
     <div id="sections" class="grid"></div>
+    <button id="weekBtn" class="weekBtn" type="button"><span>Your Week</span><small>mood map · averages · history ›</small></button>
     <p id="queueNote" class="note" hidden></p>
   </section>
 
@@ -43,6 +45,23 @@
     <div id="fields"></div>
     <p id="formMsg" class="msg" role="alert"></p>
     <button id="save" class="primary">Save</button>
+  </section>
+
+  <section id="week" class="view" hidden>
+    <header class="top">
+      <button id="back3" class="icon" aria-label="Back">‹</button>
+      <div class="grow">
+        <h1>Your Week</h1>
+        <p id="weekRange" class="eyebrow"></p>
+      </div>
+    </header>
+    <div class="weeknav"><button id="prevWeek" class="ghost" type="button">‹ Previous</button><button id="nextWeek" class="ghost" type="button">Next ›</button></div>
+    <div class="card"><h2>Mood Map</h2><div id="wMap"></div></div>
+    <div class="card"><h2>Averages</h2><div id="wStats" class="stats"></div></div>
+    <div class="card"><h2>By Time of Day</h2><div id="wSlots" class="bars"></div></div>
+    <div class="card"><h2>Check-ins</h2><div id="wCount" class="stats"></div></div>
+    <div class="card"><h2>Day Tags</h2><div id="wTags" class="bars"></div></div>
+    <div class="card"><h2>History</h2><div id="wHist"></div></div>
   </section>
 
   <section id="settings" class="view" hidden>
