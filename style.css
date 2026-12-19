@@ -300,7 +300,7 @@ h1{font-weight:600;letter-spacing:-.015em}
   .sec::after,.card::after,.weekBtn::after{background:linear-gradient(180deg,rgba(220,238,255,.16) 0%,rgba(220,238,255,.03) 24%,rgba(255,255,255,0) 42%)}
 }
 
-.sky i{display:none}
+.sky .st{display:none}
 .sky .st{position:absolute;color:#e2ecff;line-height:1;font-family:"Apple Symbols","Segoe UI Symbol",sans-serif}
 .sky .st.tw{animation:twinkle 5s ease-in-out infinite}
 

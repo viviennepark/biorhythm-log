@@ -17,21 +17,6 @@ const EXERCISES = ['필라테스', '헬스(근력)', '홈트', '러닝', '걷기
 
 const MINUTES = Array.from({ length: 36 }, (_, i) => (i + 1) * 5); // 5분–3시간, iPhone·iPad에서는 휠로 열림
 
-// 어두운 화면 배경 별 (✧ ⋆ 만, 위쪽에 더 많이)
-(function buildSky() {
-  const sky = document.querySelector('.sky'); if (!sky) return;
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0, n = 0; n < 24 && i < 200; i++) {
-    const big = rnd() < 0.3, y = Math.pow(rnd(), 1.4) * 92, x = rnd() * 96 + 2;
-    if (y > 4 && y < 34 && x < 82) continue; // 인사말 글자 뒤는 비워 둠
-    n++;
-    const e = document.createElement('span');
-    e.className = 'st' + (rnd() < 0.3 ? ' tw' : '');
-    e.textContent = big ? '✧' : '⋆';
-    e.style.cssText = `left:${x.toFixed(1)}vw;top:${y.toFixed(1)}vh;font-size:${(big ? 7 + rnd() * 5 : 6 + rnd() * 5).toFixed(1)}px;opacity:${(0.35 + rnd() * 0.5).toFixed(2)};animation-delay:${(rnd() * 5).toFixed(1)}s`;
-    sky.append(e);
-  }
-})();
 // 제목 옆 작은 별 (섹션마다 다르게, 아주 작게)
 // 𓇼 는 기기마다 글꼴이 없을 수 있어서 같은 모양을 직접 그림
 function hiero(sz, dy) {
