@@ -19,19 +19,20 @@ const MINUTES = Array.from({ length: 36 }, (_, i) => (i + 1) * 5); // 5분–3�
 
 // 제목 옆 작은 별 (섹션마다 다르게, 아주 작게)
 // 𓇼 는 기기마다 글꼴이 없을 수 있어서 같은 모양을 직접 그림
-function hiero(sz, dy) {
+const SHAPES = { '𓇼': 'M12.00 2.00 L13.53 9.90 L21.51 8.91 L14.47 12.80 L17.88 20.09 L12.00 14.60 L6.12 20.09 L9.53 12.80 L2.49 8.91 L10.47 9.90Z', '✴︎': 'M12.00 2.00 L13.38 8.67 L19.07 4.93 L15.33 10.62 L22.00 12.00 L15.33 13.38 L19.07 19.07 L13.38 15.33 L12.00 22.00 L10.62 15.33 L4.93 19.07 L8.67 13.38 L2.00 12.00 L8.67 10.62 L4.93 4.93 L10.62 8.67Z' };
+function hiero(c, sz, dy) {
   const i = el('i', { class: 'hiero', style: `width:${sz}em;height:${sz}em;transform:translateY(${dy}em)` });
   const v = svgEl('svg', { viewBox: '0 0 24 24', width: '100%', height: '100%' });
-  v.append(svgEl('path', { d: 'M12.00 2.00 L13.53 9.90 L21.51 8.91 L14.47 12.80 L17.88 20.09 L12.00 14.60 L6.12 20.09 L9.53 12.80 L2.49 8.91 L10.47 9.90Z', fill: 'currentColor', stroke: 'currentColor', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
+  v.append(svgEl('path', { d: SHAPES[c], fill: 'currentColor', stroke: 'currentColor', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }));
   i.append(v); return i;
 }
 // [글자, 크기(em), 높이(em)] — 제목마다 작은 별자리처럼
 const DECO = {
   아침: [['✶', .5, -.6], ['˚', .44, -1.0], ['⋆', .4, -.18]],
   점심: [['✷', .5, -.6], ['˚', .44, -1.0], ['⋆', .4, -.18]],
-  오후: [['\u2734\uFE0E', .48, -.6], ['˚', .42, -1.0]],
+  오후: [['✴︎', .48, -.6], ['˚', .42, -1.0]],
   밤: [['𓇼', .4, -.5], ['˚', .44, -1.04], ['⋆', .4, -.16]],
-  하루: [['✷', .5, -.6], ['˚', .44, -1.0], ['\u2734\uFE0E', .4, -.2]],
+  하루: [['✷', .5, -.6], ['˚', .44, -1.0], ['✴︎', .4, -.2]],
 };
 const SECTIONS = [
   { key: '아침', label: 'Morning', hint: 'Mood · sleep · breakfast' },
@@ -150,7 +151,7 @@ function renderHome() {
     return el('button', {
       class: `sec${isDone ? ' done' : ''}${s.wide ? ' wide' : ''}`,
       on: { click: () => openForm(s.key) },
-    }, [el('b', {}, [s.label, el('span', { class: 'deco', 'aria-hidden': 'true' }, DECO[s.key].map(([c, sz, dy]) => c === '𓇼' ? hiero(sz, dy) : el('i', { text: c, style: `font-size:${sz}em;transform:translateY(${dy}em)` })))]), el('small', { text: (isDone ? 'Logged · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
+    }, [el('b', {}, [s.label, el('span', { class: 'deco', 'aria-hidden': 'true' }, DECO[s.key].map(([c, sz, dy]) => SHAPES[c] ? hiero(c, sz, dy) : el('i', { text: c, style: `font-size:${sz}em;transform:translateY(${dy}em)` })))]), el('small', { text: (isDone ? 'Logged · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
   }));
   const q = LS.get('queue', []);
   $('queueNote').hidden = !q.length && !!LS.get('url', '');
@@ -532,7 +533,11 @@ function renderToday() {
   navy.append(svgEl('stop', { offset: '0%', 'stop-color': '#7fa6dc' }), svgEl('stop', { offset: '55%', 'stop-color': '#2f528c' }), svgEl('stop', { offset: '100%', 'stop-color': '#152c55' }));
   const white = svgEl('radialGradient', { id: 'pearlWhite', cx: '35%', cy: '30%', r: '75%' });
   white.append(svgEl('stop', { offset: '0%', 'stop-color': '#ffffff' }), svgEl('stop', { offset: '60%', 'stop-color': '#e9f2fc' }), svgEl('stop', { offset: '100%', 'stop-color': '#a9c3e2' }));
-  defs.append(navy, white);
+  const halo = svgEl('radialGradient', { id: 'haloG' });
+  halo.append(svgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': .6 }), svgEl('stop', { offset: '55%', 'stop-color': '#e6f0ff', 'stop-opacity': .22 }), svgEl('stop', { offset: '100%', 'stop-color': '#e6f0ff', 'stop-opacity': 0 }));
+  const psh = svgEl('radialGradient', { id: 'pshG' });
+  psh.append(svgEl('stop', { offset: '50%', 'stop-color': '#0a1e3c', 'stop-opacity': .3 }), svgEl('stop', { offset: '100%', 'stop-color': '#0a1e3c', 'stop-opacity': 0 }));
+  defs.append(navy, white, halo, psh);
   SLOTS.forEach((sec, i) => {
     const a = Math.PI * (160 - i * 140 / 3) / 180;
     const [x, y] = pt(a);

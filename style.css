@@ -308,3 +308,8 @@ h1{font-weight:600;letter-spacing:-.015em}
   letter-spacing:0;vertical-align:baseline;opacity:.78}
 .sec b .deco i{font-style:normal;display:inline-block}
 .sec b .deco .hiero{display:inline-block;margin-bottom:.06em}.sec b .deco .hiero svg{display:block}
+
+/* Safari: no CSS blur on SVG → soft gradients instead */
+.orb-halo,.orb.moon .orb-halo{fill:url(#haloG);filter:none}
+.station .pshadow{fill:url(#pshG);filter:none}
+@media (prefers-color-scheme:dark){.station .pshadow{fill:url(#pshG)}}
