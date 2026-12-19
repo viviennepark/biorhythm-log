@@ -33,7 +33,14 @@ const MINUTES = Array.from({ length: 36 }, (_, i) => (i + 1) * 5); // 5분–3�
   }
 })();
 // 제목 옆 작은 별 (섹션마다 다르게, 아주 작게)
-const DECO = { 아침: '✧', 점심: '⋆ ✧', 오후: '✧', 밤: '⋆ ✧ ⋆', 하루: '✧ ⋆' };
+// [글자, 크기(em), 높이(em)] — 제목마다 작은 별자리처럼
+const DECO = {
+  아침: [['✶', .5, -.6], ['˚', .44, -1.0], ['⋆', .4, -.18]],
+  점심: [['⋆', .62, -.46], ['｡', .44, -.08], ['˚', .44, -.92]],
+  오후: [['⭒', .5, -.62], ['˚', .4, -1.02]],
+  밤: [['⋆', .42, -.16], ['✩', .52, -.68], ['˚', .4, -1.08], ['｡', .4, -.34]],
+  하루: [['⟢', .54, -.56], ['⋆', .42, -1.0], ['˚', .4, -.22]],
+};
 const SECTIONS = [
   { key: '아침', label: 'Morning', hint: 'Mood · sleep · breakfast' },
   { key: '점심', label: 'Lunch', hint: 'Mood · lunch · medication' },
@@ -151,7 +158,7 @@ function renderHome() {
     return el('button', {
       class: `sec${isDone ? ' done' : ''}${s.wide ? ' wide' : ''}`,
       on: { click: () => openForm(s.key) },
-    }, [el('b', {}, [s.label, el('span', { class: 'deco', 'aria-hidden': 'true', text: DECO[s.key] })]), el('small', { text: (isDone ? 'Logged · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
+    }, [el('b', {}, [s.label, el('span', { class: 'deco', 'aria-hidden': 'true' }, DECO[s.key].map(([c, sz, dy]) => el('i', { text: c, style: `font-size:${sz}em;transform:translateY(${dy}em)` })))]), el('small', { text: (isDone ? 'Logged · tap to edit' : (s.key === g ? 'Now — ' : '') + s.hint) + prevLabel })]);
   }));
   const q = LS.get('queue', []);
   $('queueNote').hidden = !q.length && !!LS.get('url', '');
