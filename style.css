@@ -7,7 +7,7 @@
   --edge:rgba(255,255,255,.85); --line:rgba(120,165,205,.28);
   --pick:#6fb3ea; --pick2:#4e98d6; --pickInk:#fff; --pearl:#fbfdff;
   --shadow:0 1px 1px rgba(30,70,110,.04),0 10px 30px rgba(40,90,140,.10),0 30px 60px -20px rgba(40,90,140,.18);
-  --script:"Pinyon Script","Snell Roundhand","Apple Chancery",cursive;
+  --script:"Playfair Display","Didot","Bodoni 72",Georgia,serif;
   --serif:"Cormorant Garamond","Didot",Georgia,serif;
   --sans:"Jost",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
 }
@@ -40,7 +40,7 @@ main{max-width:640px;margin:0 auto;padding:20px 18px 48px}
 button{font:inherit;color:inherit;cursor:pointer}
 .top{display:flex;align-items:center;gap:14px;margin:14px 0 26px}
 .grow{flex:1}
-h1{font:400 clamp(46px,12vw,60px)/1 var(--script);margin:2px 0 0;letter-spacing:0;color:var(--ink)}
+h1{font:italic 400 clamp(40px,10.5vw,54px)/1.02 var(--script);margin:4px 0 0;letter-spacing:-.015em;color:var(--ink)}
 .eyebrow{margin:0;font:500 16px/1.2 var(--serif);font-style:italic;color:var(--soft);letter-spacing:.02em}
 
 /* glass surfaces */
@@ -57,14 +57,14 @@ h1{font:400 clamp(46px,12vw,60px)/1 var(--script);margin:2px 0 0;letter-spacing:
 .sec::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:linear-gradient(140deg,rgba(255,255,255,.55),rgba(255,255,255,0) 45%)}
 .sec:active{transform:scale(.97)}
-.sec b{font:400 38px/1 var(--script);position:relative}
+.sec b{font:italic 400 30px/1.05 var(--script);letter-spacing:-.01em;position:relative}
 .sec small{font-size:13px;color:var(--soft);letter-spacing:.01em;position:relative}
 .sec.wide{grid-column:1/-1;min-height:112px}
 .sec.done{background:linear-gradient(150deg,rgba(111,179,234,.78),rgba(78,152,214,.72));color:#fff;border-color:rgba(255,255,255,.6)}
 .sec.done small{color:rgba(255,255,255,.92)}
 
 .card{border-radius:26px;padding:20px 18px;margin-bottom:14px}
-.card h2{font:400 34px/1 var(--script);margin:0 0 16px;color:var(--ink)}
+.card h2{font:italic 400 26px/1.1 var(--script);letter-spacing:-.01em;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);color:var(--ink)}
 .row{margin:0 0 18px}
 .row:last-child{margin-bottom:0}
 .lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
