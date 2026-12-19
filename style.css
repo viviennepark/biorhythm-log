@@ -1,11 +1,11 @@
 /* Biorhythm — baby-blue glass. Script titles, serif labels, quiet sans body. */
 :root{
   color-scheme:light;
-  --sky1:#eaf6ff; --sky2:#cfe8fb; --sky3:#b7dbf7;
-  --ink:#1d3a5c; --soft:#5f7f9f; --faint:#8ca6bf;
+  --sky1:#e5f1fb; --sky2:#cae0f4; --sky3:#b2d1ee;
+  --ink:#1c3858; --soft:#5d7c9c; --faint:#8aa3bd;
   --glass:rgba(255,255,255,.52); --glass2:rgba(255,255,255,.72);
   --edge:rgba(255,255,255,.85); --line:rgba(120,165,205,.28);
-  --pick:#6fb3ea; --pick2:#4e98d6; --pickInk:#fff; --pearl:#fbfdff;
+  --pick:#69a8df; --pick2:#4a8dcc; --pickInk:#fff; --pearl:#fbfdff;
   --shadow:0 1px 1px rgba(30,70,110,.04),0 10px 30px rgba(40,90,140,.10),0 30px 60px -20px rgba(40,90,140,.18);
   --script:"Cormorant Garamond","Didot",Georgia,serif;
   --serif:"Cormorant Garamond","Didot",Georgia,serif;
@@ -182,23 +182,23 @@ h1{font:500 clamp(46px,12vw,62px)/1 var(--script);letter-spacing:-.01em}
 
 /* more colour behind the glass so it reads as glass */
 .aura i:nth-child(1){background:radial-gradient(circle,#ffffff 0%,transparent 62%)}
-.aura i:nth-child(2){background:radial-gradient(circle,#8cc4f4 0%,transparent 62%);opacity:.85}
-.aura i:nth-child(3){background:radial-gradient(circle,#d9d2fb 0%,transparent 62%);opacity:.7}
+.aura i:nth-child(2){background:radial-gradient(circle,#92bde6 0%,transparent 62%);opacity:.8}
+.aura i:nth-child(3){background:radial-gradient(circle,#d0d8f2 0%,transparent 62%);opacity:.65}
 
 /* floating liquid glass: clear body, strong blur, bright rim, soft lifted shadow */
 .icon,.sec,.card,.weekBtn,.toast{
   background:linear-gradient(155deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.26) 48%,rgba(255,255,255,.40) 100%);
   border:1px solid rgba(255,255,255,.75);
-  -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+  -webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%);
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 0 .5px rgba(255,255,255,.25),
     0 2px 6px -2px rgba(30,70,120,.10),0 22px 44px -18px rgba(30,80,140,.32)}
 .sec{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
 .sec:active{transform:scale(.965) translateY(1px)}
 .sec::before{background:radial-gradient(120% 70% at 15% 0%,rgba(255,255,255,.7),rgba(255,255,255,0) 55%)}
-.sec.done{background:linear-gradient(155deg,rgba(132,192,240,.80),rgba(80,145,210,.62));border-color:rgba(255,255,255,.7)}
+.sec.done{background:linear-gradient(155deg,rgba(124,178,226,.82),rgba(78,134,196,.66));border-color:rgba(255,255,255,.7)}
 .scale button,.chips button,select,.ghost,input[type=time],input[type=date],input[type=number],input[type=text],input[type=url],textarea{
   background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 3px rgba(30,70,120,.06)}
-.primary{background:linear-gradient(160deg,rgba(130,195,245,.95),rgba(70,140,210,.92));border:1px solid rgba(255,255,255,.55);
+.primary{background:linear-gradient(160deg,rgba(122,180,230,.95),rgba(68,130,196,.92));border:1px solid rgba(255,255,255,.55);
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 18px 34px -14px rgba(50,120,190,.75);font:600 26px/1 var(--script)}
 @media (prefers-color-scheme:dark){
   .icon,.sec,.card,.weekBtn,.toast{background:linear-gradient(155deg,rgba(60,95,140,.50),rgba(25,45,75,.42));border-color:rgba(170,210,250,.22);
@@ -299,3 +299,7 @@ h1{font-weight:600;letter-spacing:-.015em}
       inset 0 -12px 22px -12px rgba(0,0,0,.35),0 12px 20px -12px rgba(0,0,0,.5),0 36px 60px -26px rgba(0,0,0,.7)}
   .sec::after,.card::after,.weekBtn::after{background:linear-gradient(180deg,rgba(220,238,255,.16) 0%,rgba(220,238,255,.03) 24%,rgba(255,255,255,0) 42%)}
 }
+
+.sky i{display:none}
+.sky .st{position:absolute;color:#e2ecff;line-height:1;font-family:"Apple Symbols","Segoe UI Symbol",sans-serif}
+.sky .st.tw{animation:twinkle 5s ease-in-out infinite}

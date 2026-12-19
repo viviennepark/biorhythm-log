@@ -17,8 +17,23 @@ const EXERCISES = ['필라테스', '헬스(근력)', '홈트', '러닝', '걷기
 
 const MINUTES = Array.from({ length: 36 }, (_, i) => (i + 1) * 5); // 5분–3시간, iPhone·iPad에서는 휠로 열림
 
+// 어두운 화면 배경 별 (✧ ⋆ 만, 위쪽에 더 많이)
+(function buildSky() {
+  const sky = document.querySelector('.sky'); if (!sky) return;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0, n = 0; n < 24 && i < 200; i++) {
+    const big = rnd() < 0.3, y = Math.pow(rnd(), 1.4) * 92, x = rnd() * 96 + 2;
+    if (y > 4 && y < 34 && x < 82) continue; // 인사말 글자 뒤는 비워 둠
+    n++;
+    const e = document.createElement('span');
+    e.className = 'st' + (rnd() < 0.3 ? ' tw' : '');
+    e.textContent = big ? '✧' : '⋆';
+    e.style.cssText = `left:${x.toFixed(1)}vw;top:${y.toFixed(1)}vh;font-size:${(big ? 7 + rnd() * 5 : 6 + rnd() * 5).toFixed(1)}px;opacity:${(0.35 + rnd() * 0.5).toFixed(2)};animation-delay:${(rnd() * 5).toFixed(1)}s`;
+    sky.append(e);
+  }
+})();
 // 제목 옆 작은 별 (섹션마다 다르게, 아주 작게)
-const DECO = { 아침: '˚ ✧', 점심: '⋆', 오후: '✧', 밤: '⋆ ˚ ✧', 하루: '✧ ⋆ ˚' };
+const DECO = { 아침: '✧', 점심: '⋆ ✧', 오후: '✧', 밤: '⋆ ✧ ⋆', 하루: '✧ ⋆' };
 const SECTIONS = [
   { key: '아침', label: 'Morning', hint: 'Mood · sleep · breakfast' },
   { key: '점심', label: 'Lunch', hint: 'Mood · lunch · medication' },
@@ -552,7 +567,7 @@ function renderToday() {
   defs.append(sunG, moonG);
   // 별: 저녁에 가까울수록 더 많이, 더 밝게
   // 작은 별 여러 종류 (밤이 가까울수록 밝아짐)
-  const STARS = [[300, 30, '✦', 7], [326, 52, '⋆', 9], [346, 34, '˚', 9], [318, 14, '✧', 6], [282, 46, '·', 10], [340, 72, '⋆', 6], [180, 12, '✧', 5], [206, 66, '˙', 9], [156, 70, '.', 9], [272, 18, '⭑', 5], [34, 40, '˚', 8], [58, 22, '·', 9], [18, 64, '⋆', 6], [84, 50, '˙', 8]];
+  const STARS = [[300, 30, '✧', 8], [326, 54, '⋆', 8], [346, 30, '⋆', 6], [320, 12, '✧', 5], [284, 50, '⋆', 6], [342, 78, '✧', 5], [180, 12, '⋆', 6], [206, 64, '⋆', 5], [156, 68, '✧', 4.5], [270, 16, '⋆', 5], [34, 38, '✧', 6], [58, 20, '⋆', 6], [18, 66, '⋆', 5], [86, 48, '✧', 4.5]];
   const glow = Math.max(0, Math.min(1, (h - 12) / 8));
   STARS.forEach(([x, y, c, sz], i) => { const t = svgEl('text', { x, y, class: 'star', 'text-anchor': 'middle', style: `font-size:${sz}px;opacity:${(i > 9 ? .3 : .2 + .7 * glow).toFixed(2)}` }); t.textContent = c; svg.append(t); });
   const body = svgEl('g', { transform: `translate(${nx} ${ny})`, class: 'orb' + (night ? ' moon' : ' sun') });
