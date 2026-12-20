@@ -322,3 +322,7 @@ h1{font-weight:600;letter-spacing:-.015em}
 .sec b .deco{margin-left:.16em}
 .syncNote{display:block;margin:8px 0 0;padding:6px 12px;border-radius:999px;border:1px solid rgba(200,90,90,.35);background:rgba(255,235,235,.55);color:#9a4a4a;font:500 13px/1.2 var(--sans)}
 @media (prefers-color-scheme:dark){.syncNote{background:rgba(120,40,40,.35);color:#f3c6c6;border-color:rgba(240,150,150,.3)}}
+/* iOS Safari: time/date inputs ignore width:100% unless native appearance is off */
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:center}
+input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:center;margin:0}
+.two>*{min-width:0;overflow:hidden}
