@@ -30,7 +30,7 @@ function hiero(c, sz, dy) {
 const DECO = {
   아침: [['✶', .5, -.6], ['˚', .44, -1.0], ['⋆', .4, -.18]],
   점심: [['✷', .5, -.6], ['˚', .44, -1.0], ['⋆', .4, -.18]],
-  오후: [['✴︎', .48, -.6], ['˚', .42, -1.0]],
+  오후: [['✴︎', .4, -.64], ['˚', .36, -1.02]],
   밤: [['𓇼', .4, -.5], ['˚', .44, -1.04], ['⋆', .4, -.16]],
   하루: [['✷', .5, -.6], ['˚', .44, -1.0], ['✴︎', .4, -.2]],
 };
@@ -160,6 +160,11 @@ function renderHome() {
   const dir = LS.get('direction', '');
   $('direction').textContent = dir ? `“${dir}”` : 'Add your direction sentence'
   $('direction').classList.toggle('empty', !dir);
+  // 시트와 연결이 안 되면 홈에 작은 안내
+  const sq = LS.get('queue', []), surl = LS.get('url', ''), last = LS.get('lastSync', 0);
+  const off = !surl ? 'Not connected to your sheet · open ⚙︎' : (sq.length && Date.now() - last > 10 * 60e3) ? `${sq.length} not synced yet · check ⚙︎` : '';
+  let sb = $('syncNote'); if (!sb) { sb = el('button', { id: 'syncNote', class: 'syncNote', type: 'button', on: { click: () => $('gear').click() } }); $('direction').after(sb); }
+  sb.textContent = off; sb.hidden = !off;
   renderToday();
   show('home');
 }
@@ -369,6 +374,7 @@ async function pull() {
     try { res = await fetch(`${url}?action=status&secret=${encodeURIComponent(secret)}`); } catch { return { ok: false, error: 'unreachable' }; }
     try { j = await res.json(); } catch { return { ok: false, error: 'not json' }; }
     if (!j.ok) return j;
+    LS.set('lastSync', Date.now());
     serverIds = new Set(j.ids); LS.set('serverIds', j.ids);
     LS.set('scriptV', j.v || (j.rows?.tabs ? 3 : j.rows ? 2 : 1));
     const ex = { meal: [], exercise: [], tag: [], place: [] };
@@ -519,7 +525,7 @@ function renderToday() {
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'arc', role: 'img', 'aria-label': 'Today' });
   const defs = svgEl('defs', {});
   const sky = svgEl('linearGradient', { id: 'skyg', x1: 0, y1: 0, x2: 1, y2: 0 });
-  sky.append(svgEl('stop', { offset: '0%', 'stop-color': '#eaf5ff' }), svgEl('stop', { offset: '45%', 'stop-color': '#8cc4f0' }), svgEl('stop', { offset: '100%', 'stop-color': '#4a6fb0' }));
+  sky.append(svgEl('stop', { offset: '0%', 'stop-color': '#eaf5ff', class: 'skyStart' }), svgEl('stop', { offset: '45%', 'stop-color': '#8cc4f0' }), svgEl('stop', { offset: '100%', 'stop-color': '#4a6fb0' }));
   defs.append(sky); svg.append(defs);
   const [x0, y0] = pt(t2a('06:00')), [x1, y1] = pt(t2a('24:00'));
   svg.append(svgEl('line', { x1: 24, y1: cy, x2: W - 24, y2: cy, class: 'horizon' }));

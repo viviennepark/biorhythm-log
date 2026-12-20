@@ -313,3 +313,12 @@ h1{font-weight:600;letter-spacing:-.015em}
 .orb-halo,.orb.moon .orb-halo{fill:url(#haloG);filter:none}
 .station .pshadow{fill:url(#pshG);filter:none}
 @media (prefers-color-scheme:dark){.station .pshadow{fill:url(#pshG)}}
+
+/* light mode: keep the white sun and the path start visible */
+.skyStart{stop-color:#a9cbec}
+.orb.sun .ray{stroke:#8fb4dc;stroke-opacity:.9}
+.orb.sun .orb-core{stroke:rgba(120,160,210,.55);stroke-width:.8}
+@media (prefers-color-scheme:dark){.skyStart{stop-color:#eaf5ff}.orb.sun .ray{stroke:#fff}.orb.sun .orb-core{stroke:none}}
+.sec b .deco{margin-left:.16em}
+.syncNote{display:block;margin:8px 0 0;padding:6px 12px;border-radius:999px;border:1px solid rgba(200,90,90,.35);background:rgba(255,235,235,.55);color:#9a4a4a;font:500 13px/1.2 var(--sans)}
+@media (prefers-color-scheme:dark){.syncNote{background:rgba(120,40,40,.35);color:#f3c6c6;border-color:rgba(240,150,150,.3)}}
